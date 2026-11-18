@@ -52,3 +52,25 @@ export function validateNoteFile(stem, content) {
   }
   return { meta, errors };
 }
+
+export function validateNotesDir(notesDir) {
+  const files = readdirSync(notesDir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort();
+  const errors = [];
+  const entries = [];
+  for (const file of files) {
+    const stem = file.slice(0, -3);
+    const { meta, errors: fileErrors } = validateNoteFile(stem, readFileSync(join(notesDir, file), 'utf8'));
+    errors.push(...fileErrors);
+    entries.push({ file, meta });
+  }
+  const index = readFileSync(join(notesDir, 'README.md'), 'utf8');
+  const seenIds = new Set();
+  for (const { file, meta } of entries) {
+    if (!index.includes(file)) errors.push(`README.md: missing index link for ${file}`);
+    if (meta?.id) {
+      if (seenIds.has(meta.id)) errors.push(`duplicate id "${meta.id}"`);
+      seenIds.add(meta.id);
+    }
+  }
+  return { entries, errors };
+}
