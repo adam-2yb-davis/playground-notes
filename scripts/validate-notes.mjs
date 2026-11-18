@@ -18,3 +18,37 @@ export function parseFrontMatter(content) {
   }
   return meta;
 }
+
+export function validateNoteFile(stem, content) {
+  const errors = [];
+  const name = NOTE_NAME.exec(stem);
+  if (!name) {
+    errors.push(`invalid filename: ${stem}.md`);
+  } else if (!CATEGORIES.has(name[1].split('-')[0])) {
+    errors.push(`unknown category in filename: ${stem}.md`);
+  }
+
+  const meta = parseFrontMatter(content);
+  if (!meta) {
+    errors.push(`${stem}.md: missing YAML front matter`);
+    return { meta: null, errors };
+  }
+
+  for (const field of REQUIRED_FIELDS) {
+    if (!meta[field]) errors.push(`${stem}.md: missing field ${field}`);
+  }
+  if (meta.id && meta.id !== stem) errors.push(`${stem}.md: id "${meta.id}" must match stem`);
+  if (meta.category && !CATEGORIES.has(meta.category)) {
+    errors.push(`${stem}.md: unknown category "${meta.category}"`);
+  }
+  if (name && meta.category && !stem.startsWith(`${meta.category}-`)) {
+    errors.push(`${stem}.md: category "${meta.category}" disagrees with filename`);
+  }
+  if (meta.recorded_at && Number.isNaN(Date.parse(meta.recorded_at))) {
+    errors.push(`${stem}.md: invalid recorded_at "${meta.recorded_at}"`);
+  }
+  if (meta.migrated_on && !/^\d{4}-\d{2}-\d{2}$/.test(meta.migrated_on)) {
+    errors.push(`${stem}.md: invalid migrated_on "${meta.migrated_on}"`);
+  }
+  return { meta, errors };
+}
