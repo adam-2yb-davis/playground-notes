@@ -20,3 +20,14 @@ Durable notes live in this directory as individual Markdown files with a YAML fr
 
 ## Entries by category
 
+### Activity
+
+| ID | Title | Recorded at | File |
+| --- | --- | --- | --- |
+| `activity-update-001` | Update notes #1 | 2026-12-21T22:22:22 | [activity-update-001.md](activity-update-001.md) |
+
+### Collaboration
+
+| ID | Title | Recorded at | Collaborators | File |
+| --- | --- | --- | --- | --- |
+| `collaboration-001` | Collaborative note #1 with @noblecactus3623 | 2026-12-21T22:23:02 | @noblecactus3623 | [collaboration-001.md](collaboration-001.md) |
