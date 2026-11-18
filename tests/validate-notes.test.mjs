@@ -29,3 +29,17 @@ test('parseFrontMatter extracts metadata and returns null when absent', () => {
   assert.equal(meta.collaborators, 'none');
   assert.equal(parseFrontMatter('# No front matter\n'), null);
 });
+
+test('validateNoteFile accepts a well-formed note', () => {
+  const result = validateNoteFile('activity-update-001', validContent);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.meta.category, 'activity');
+});
+
+test('validateNoteFile rejects invalid filename and unknown categories', () => {
+  const badName = validateNoteFile('Update notes 1', validContent);
+  assert.ok(badName.errors.some((e) => e.includes('invalid filename')));
+
+  const unknownCategory = validateNoteFile('activity-update-001', validContent.replace('category: activity', 'category: misc'));
+  assert.ok(unknownCategory.errors.some((e) => e.includes('unknown category')));
+});
