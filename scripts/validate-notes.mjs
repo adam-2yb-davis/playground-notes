@@ -74,3 +74,13 @@ export function validateNotesDir(notesDir) {
   }
   return { entries, errors };
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { errors } = validateNotesDir(join(process.cwd(), 'docs', 'notes'));
+  if (errors.length) {
+    for (const error of errors) console.error(`ERROR: ${error}`);
+    process.exitCode = 1;
+  } else {
+    console.log('All notes passed validation.');
+  }
+}
