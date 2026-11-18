@@ -63,3 +63,14 @@ test('validateNoteFile rejects missing metadata, id mismatch, and malformed date
   const categoryMismatch = validateNoteFile('activity-update-001', validContent.replace('category: activity', 'category: decision'));
   assert.ok(categoryMismatch.errors.some((e) => e.includes('disagrees with filename')));
 });
+
+test('every supported category is recognized', () => {
+  assert.deepEqual([...CATEGORIES], ['activity', 'collaboration', 'decision', 'reference']);
+});
+
+test('repository notes validate and are indexed', () => {
+  const { entries, errors } = validateNotesDir(NOTES_DIR);
+  assert.deepEqual(errors, []);
+  assert.equal(entries.length, 2);
+  assert.deepEqual(entries.map((e) => e.file), ['activity-update-001.md', 'collaboration-001.md']);
+});
