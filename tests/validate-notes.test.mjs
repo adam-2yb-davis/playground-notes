@@ -43,3 +43,23 @@ test('validateNoteFile rejects invalid filename and unknown categories', () => {
   const unknownCategory = validateNoteFile('activity-update-001', validContent.replace('category: activity', 'category: misc'));
   assert.ok(unknownCategory.errors.some((e) => e.includes('unknown category')));
 });
+
+test('validateNoteFile rejects missing metadata, id mismatch, and malformed dates', () => {
+  const noFrontMatter = validateNoteFile('activity-update-001', '# Bare note\n');
+  assert.ok(noFrontMatter.errors.some((e) => e.includes('missing YAML front matter')));
+
+  const missingField = validateNoteFile('activity-update-001', validContent.replace('source: NOTES.md\n', ''));
+  assert.ok(missingField.errors.some((e) => e.includes('missing field source')));
+
+  const wrongId = validateNoteFile('activity-update-001', validContent.replace('id: activity-update-001', 'id: other-001'));
+  assert.ok(wrongId.errors.some((e) => e.includes('must match stem')));
+
+  const badTimestamp = validateNoteFile('activity-update-001', validContent.replace('2026-12-21T22:22:22', 'not-a-date'));
+  assert.ok(badTimestamp.errors.some((e) => e.includes('invalid recorded_at')));
+
+  const badDate = validateNoteFile('activity-update-001', validContent.replace('migrated_on: 2026-11-24', 'migrated_on: 11/24/2026'));
+  assert.ok(badDate.errors.some((e) => e.includes('invalid migrated_on')));
+
+  const categoryMismatch = validateNoteFile('activity-update-001', validContent.replace('category: activity', 'category: decision'));
+  assert.ok(categoryMismatch.errors.some((e) => e.includes('disagrees with filename')));
+});
