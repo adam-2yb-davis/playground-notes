@@ -6,5 +6,4 @@ This file is deprecated. Durable notes have been migrated to categorized files u
 - Baseline audit, classification, and migration rules: [docs/project-layout.md](docs/project-layout.md).
 - Change history: [CHANGELOG.md](CHANGELOG.md).
 
-- Collaborative note #1 with @noblecactus3623 (2026-12-21T22:23:02)
-- 
+Please do not add new entries here.
