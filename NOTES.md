@@ -1,6 +1,6 @@
 # Activity Notes (Deprecated)
 
-# Activity Notes
+This file is deprecated. Durable notes have been migrated to categorized files under [docs/notes/](docs/notes/README.md).
 
 - Update notes #1 (2026-12-21T22:22:22)
 - 
