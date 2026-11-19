@@ -43,3 +43,13 @@ Each durable note is assigned exactly one category:
 | `decision` | Architecture or process decisions and their rationale. |
 | `reference` | External links, commands, snippets worth keeping. |
 
+## Migration rules
+
+1. **Stable names**: `<category>-<short-slug>-<sequence>.md` using lowercase kebab-case. Sequence numbers are zero-padded to three digits per category and never reused after deletion.
+2. **Metadata block**: Every file under `docs/notes/` starts with YAML front matter containing `id`, `title`, `category`, `recorded_at`, `source`, `migrated_on`, and `collaborators`. `id` must equal the file stem.
+3. **Preserve provenance**: Keep the original wording and `recorded_at` timestamp of legacy entries; record `source: NOTES.md` and the migration date.
+4. **Drop artifacts**: Empty bullets, blank filler lines, and duplicated headings are not migrated.
+5. **No duplication**: Durable note content lives only in `docs/notes/`; legacy `NOTES.md` serves solely as a redirect notice.
+6. **Index sync**: Adding, renaming, or removing a note requires updating `docs/notes/README.md` and adding a `CHANGELOG.md` entry.
+7. **Immutability**: Edit an existing note in place only to fix factual errors; otherwise append a new dated note and link to the earlier `id`.
+8. **Verification**: Run `node scripts/validate-notes.mjs` and `node --test tests/validate-notes.test.mjs` before recording a change in `CHANGELOG.md`.
