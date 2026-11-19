@@ -32,3 +32,14 @@ Baseline audit date: 2026-11-24.
 
 No code, configuration, or test files existed in the baseline repository, so no implementation tests were applicable for this milestone.
 
+## Classification rules
+
+Each durable note is assigned exactly one category:
+
+| Category | Use for |
+| --- | --- |
+| `activity` | Personal updates, progress logs, session summaries. |
+| `collaboration` | Notes involving external or team handles (`@user`). |
+| `decision` | Architecture or process decisions and their rationale. |
+| `reference` | External links, commands, snippets worth keeping. |
+
