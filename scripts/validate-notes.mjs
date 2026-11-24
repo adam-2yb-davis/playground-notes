@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  NOTE_CATEGORIES,
+  NoteError,
+  parseFrontMatter as parseCoreFrontMatter,
+  loadNotesFromDir,
+  normalizeNote,
+} from '../src/core/index.ts';
 
 export const CATEGORIES = new Set(['activity', 'collaboration', 'decision', 'reference']);
 const REQUIRED_FIELDS = ['id', 'title', 'category', 'recorded_at', 'source', 'migrated_on', 'collaborators'];
