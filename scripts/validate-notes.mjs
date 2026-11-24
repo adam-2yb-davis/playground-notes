@@ -22,7 +22,6 @@ export function parseFrontMatter(content) {
     if (error instanceof NoteError && error.code === 'MISSING_FRONT_MATTER') return null;
     throw error;
   }
-  return meta;
 }
 
 export function validateNoteFile(stem, content) {
