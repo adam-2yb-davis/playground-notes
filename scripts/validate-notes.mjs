@@ -16,14 +16,11 @@ const LEGACY_PROVENANCE_FIELDS = ['category', 'recorded_at', 'source', 'migrated
 
 /** Backwards-compatible adapter over the core front-matter parser. */
 export function parseFrontMatter(content) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
-  if (!match) return null;
-  const meta = {};
-  for (const line of match[1].split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const idx = line.indexOf(':');
-    if (idx === -1) continue;
-    meta[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+  try {
+    return parseCoreFrontMatter(content).meta;
+  } catch (error) {
+    if (error instanceof NoteError && error.code === 'MISSING_FRONT_MATTER') return null;
+    throw error;
   }
   return meta;
 }
