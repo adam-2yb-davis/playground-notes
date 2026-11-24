@@ -11,6 +11,10 @@ import {
 
 export const CATEGORIES = new Set(NOTE_CATEGORIES);
 
+const FILENAME_PATTERN = /^([a-z]+(?:-[a-z0-9]+)*)-(\d{3})$/;
+const LEGACY_PROVENANCE_FIELDS = ['category', 'recorded_at', 'source', 'migrated_on', 'collaborators'];
+
+/** Backwards-compatible adapter over the core front-matter parser. */
 export function parseFrontMatter(content) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
   if (!match) return null;
