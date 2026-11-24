@@ -9,9 +9,7 @@ import {
   normalizeNote,
 } from '../src/core/index.ts';
 
-export const CATEGORIES = new Set(['activity', 'collaboration', 'decision', 'reference']);
-const REQUIRED_FIELDS = ['id', 'title', 'category', 'recorded_at', 'source', 'migrated_on', 'collaborators'];
-const NOTE_NAME = /^([a-z]+(?:-[a-z0-9]+)*)-(\d{3})$/;
+export const CATEGORIES = new Set(NOTE_CATEGORIES);
 
 export function parseFrontMatter(content) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
