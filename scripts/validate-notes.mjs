@@ -27,7 +27,7 @@ export function parseFrontMatter(content) {
 /** Backwards-compatible adapter over the core note schema. */
 export function validateNoteFile(stem, content) {
   const errors = [];
-  const name = NOTE_NAME.exec(stem);
+  const name = FILENAME_PATTERN.exec(stem);
   if (!name) {
     errors.push(`invalid filename: ${stem}.md`);
   } else if (!CATEGORIES.has(name[1].split('-')[0])) {
