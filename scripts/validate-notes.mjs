@@ -24,6 +24,7 @@ export function parseFrontMatter(content) {
   }
 }
 
+/** Backwards-compatible adapter over the core note schema. */
 export function validateNoteFile(stem, content) {
   const errors = [];
   const name = NOTE_NAME.exec(stem);
