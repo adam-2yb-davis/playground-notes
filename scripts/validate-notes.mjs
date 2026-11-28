@@ -34,18 +34,15 @@ export function validateNoteFile(stem, content) {
     errors.push(`unknown category in filename: ${stem}.md`);
   }
 
-  const meta = parseFrontMatter(content);
-  if (!meta) {
-    errors.push(`${stem}.md: missing YAML front matter`);
-    return { meta: null, errors };
-  }
-
-  for (const field of REQUIRED_FIELDS) {
-    if (!meta[field]) errors.push(`${stem}.md: missing field ${field}`);
-  }
-  if (meta.id && meta.id !== stem) errors.push(`${stem}.md: id "${meta.id}" must match stem`);
-  if (meta.category && !CATEGORIES.has(meta.category)) {
-    errors.push(`${stem}.md: unknown category "${meta.category}"`);
+  let parsed;
+  try {
+    parsed = parseCoreFrontMatter(content, `${stem}.md`);
+  } catch (error) {
+    if (error instanceof NoteError) {
+      errors.push(`${stem}.md: ${error.code === 'MISSING_FRONT_MATTER' ? 'missing YAML front matter' : error.message}`);
+      return { meta: null, errors };
+    }
+    throw error;
   }
   if (name && meta.category && !stem.startsWith(`${meta.category}-`)) {
     errors.push(`${stem}.md: category "${meta.category}" disagrees with filename`);
