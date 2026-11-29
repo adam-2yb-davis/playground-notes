@@ -44,8 +44,8 @@ export function validateNoteFile(stem, content) {
     }
     throw error;
   }
-  if (name && meta.category && !stem.startsWith(`${meta.category}-`)) {
-    errors.push(`${stem}.md: category "${meta.category}" disagrees with filename`);
+  for (const field of LEGACY_PROVENANCE_FIELDS) {
+    if (!parsed.meta[field]) errors.push(`${stem}.md: missing field ${field}`);
   }
   if (meta.recorded_at && Number.isNaN(Date.parse(meta.recorded_at))) {
     errors.push(`${stem}.md: invalid recorded_at "${meta.recorded_at}"`);
