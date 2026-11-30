@@ -93,3 +93,26 @@ export function parseFrontMatter(content: string, source = '<content>'): ParsedF
   const body = lines.slice(closingIndex + 1).join('\n').replace(/^\n+|\n+$/g, '');
   return { meta, body, startLine: 1, endLine: closingIndex + 1 };
 }
+
+/**
+ * Split a front-matter list value such as `[a, b]`, `a, b`, or `none` into tokens.
+ */
+export function parseListValue(raw: string, source: string, field: string, line?: number): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === 'none' || trimmed === '[]') return [];
+  let content = trimmed;
+  if (content.startsWith('[')) {
+    if (!content.endsWith(']')) {
+      throw new FrontMatterError('MALFORMED_LIST_VALUE', `Unclosed list for "${field}"`, {
+        source,
+        field,
+        line,
+      });
+    }
+    content = content.slice(1, -1);
+  }
+  return content
+    .split(',')
+    .map((item) => item.trim().replace(/^["']|["']$/g, ''))
+    .filter((item) => item.length > 0);
+}
