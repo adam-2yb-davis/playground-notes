@@ -169,3 +169,37 @@ export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
   }
   return notes;
 }
+
+/** Load legacy entries from `NOTES.md`. */
+export function loadLegacyNotes(legacyPath: string): LoadedNote[] {
+  const content = readTextFile(legacyPath);
+  return parseLegacyNotes(content, legacyPath).map((note) => ({
+    ...note,
+    filePath: legacyPath,
+    origin: 'legacy' as const,
+  }));
+}
+
+/** Load notes from both `docs/notes/` and legacy `NOTES.md`, rejecting duplicate ids. */
+export function loadAllNotes(options: LoadNotesOptions = {}): LoadedNote[] {
+  const root = options.rootDir ?? process.cwd();
+  const notesDir = options.notesDir ?? resolve(root, 'docs', 'notes');
+  const legacyPath = options.legacyPath ?? resolve(root, 'NOTES.md');
+  const notes = loadNotesFromDir(notesDir);
+  if (options.includeLegacy !== false) {
+    notes.push(...loadLegacyNotes(legacyPath));
+  }
+  const seen = new Map<string, string>();
+  for (const note of notes) {
+    const previous = seen.get(note.id);
+    if (previous) {
+      throw new NoteLoadError('DUPLICATE_NOTE_ID', `Duplicate note id "${note.id}"`, {
+        source: note.filePath,
+        field: 'id',
+        details: { firstFile: previous, duplicateFile: note.filePath },
+      });
+    }
+    seen.set(note.id, note.filePath);
+  }
+  return notes;
+}
