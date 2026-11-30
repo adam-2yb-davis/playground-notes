@@ -50,8 +50,28 @@ export function validateNoteFile(stem, content) {
   if (name && parsed.meta.category && !stem.startsWith(`${parsed.meta.category}-`)) {
     errors.push(`${stem}.md: category "${parsed.meta.category}" disagrees with filename`);
   }
-  if (meta.migrated_on && !/^\d{4}-\d{2}-\d{2}$/.test(meta.migrated_on)) {
-    errors.push(`${stem}.md: invalid migrated_on "${meta.migrated_on}"`);
+  try {
+    normalizeNote(parsed.meta, parsed.body, { source: `${stem}.md`, expectedId: stem });
+  } catch (error) {
+    if (error instanceof NoteError) {
+      let message = error.message;
+      if (error.code === 'MISSING_REQUIRED_FIELD') {
+        message = `missing field ${error.field}`;
+      } else if (error.code === 'ID_MISMATCH') {
+        message = `id "${parsed.meta.id}" must match stem`;
+      } else if (error.code === 'INVALID_FIELD_VALUE' && error.field === 'recorded_at') {
+        message = `invalid recorded_at "${parsed.meta.recorded_at}"`;
+      } else if (error.code === 'INVALID_FIELD_VALUE' && error.field === 'migrated_on') {
+        message = `invalid migrated_on "${parsed.meta.migrated_on}"`;
+      } else if (error.code === 'INVALID_FIELD_VALUE' && error.field === 'category') {
+        message = CATEGORIES.has(parsed.meta.category)
+          ? `category "${parsed.meta.category}" disagrees with filename`
+          : `unknown category "${parsed.meta.category}"`;
+      }
+      errors.push(`${stem}.md: ${message}`);
+    } else {
+      throw error;
+    }
   }
   return { meta, errors };
 }
