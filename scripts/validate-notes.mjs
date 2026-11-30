@@ -103,6 +103,7 @@ export function validateNotesDir(notesDir) {
     }
     throw error;
   }
+
   const index = readFileSync(join(notesDir, 'README.md'), 'utf8');
   const seenIds = new Set();
   for (const { file, meta } of entries) {
