@@ -78,7 +78,6 @@ export function validateNoteFile(stem, content) {
 
 /** Validate files in `notesDir` plus index coverage and duplicate ids. */
 export function validateNotesDir(notesDir) {
-  const files = readdirSync(notesDir).filter((f) => f.endsWith('.md') && f !== 'README.md').sort();
   const errors = [];
   const entries = [];
   for (const file of files) {
