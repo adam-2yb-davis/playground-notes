@@ -73,7 +73,7 @@ export function validateNoteFile(stem, content) {
       throw error;
     }
   }
-  return { meta, errors };
+  return { meta: parsed.meta, errors };
 }
 
 export function validateNotesDir(notesDir) {
