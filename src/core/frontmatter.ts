@@ -27,3 +27,10 @@ function stripQuotes(value: string, source: string, field: string, line: number)
   }
   return value;
 }
+
+/**
+ * Parse a YAML-like front-matter block and its Markdown body.
+ *
+ * Only flat `key: value` mappings and inline comma/bracket lists are supported;
+ * this keeps parsing deterministic without external YAML dependencies.
+ */
