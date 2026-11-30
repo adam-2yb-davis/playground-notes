@@ -108,7 +108,7 @@ export function validateNotesDir(notesDir) {
   const seenIds = new Set();
   for (const { file, meta } of entries) {
     if (!index.includes(file)) errors.push(`README.md: missing index link for ${file}`);
-    if (meta?.id) {
+    if (meta.id) {
       if (seenIds.has(meta.id)) errors.push(`duplicate id "${meta.id}"`);
       seenIds.add(meta.id);
     }
