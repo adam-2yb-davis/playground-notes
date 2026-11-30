@@ -83,3 +83,39 @@ export function loadNotesFromDir(notesDir: string): LoadedNote[] {
     return { ...note, filePath, origin: 'docs' as const };
   });
 }
+
+const CATEGORY_HINTS: Record<NoteCategory, RegExp> = {
+  activity: /\b(update|activity|progress|log)\b/i,
+  collaboration: /@[a-z0-9_-]+/i,
+  decision: /\b(decided|decision|approved)\b/i,
+  reference: /\b(reference|docs?|link|guide)\b/i,
+};
+
+function inferCategory(text: string): NoteCategory {
+  for (const category of ['collaboration', 'decision', 'activity', 'reference'] as const) {
+    if (CATEGORY_HINTS[category].test(text)) return category;
+  }
+  return 'activity';
+}
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/@/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/g, '') || 'note';
+}
+
+const LEGACY_ENTRY = /^-\s+(.+?)\s+\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)\)\s*$/;
+const LEGACY_SKIP = /^-\s+\[[^\]]+\]\(/;
+
+/**
+ * Parse legacy free-form `NOTES.md` entries into canonical notes.
+ *
+ * Deprecation notices and link bullets are ignored; bullet entries carrying an
+ * ISO timestamp in trailing parentheses become notes with derived ids and tags.
+ * A bullet that looks like a note entry but lacks a valid timestamp raises a
+ * structured `INVALID_LEGACY_ENTRY` error.
+ */
