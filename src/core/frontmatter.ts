@@ -34,3 +34,62 @@ function stripQuotes(value: string, source: string, field: string, line: number)
  * Only flat `key: value` mappings and inline comma/bracket lists are supported;
  * this keeps parsing deterministic without external YAML dependencies.
  */
+export function parseFrontMatter(content: string, source = '<content>'): ParsedFrontMatter {
+  const lines = content.split(/\r?\n/);
+  if (lines[0]?.trim() !== DELIMITER) {
+    throw new FrontMatterError('MISSING_FRONT_MATTER', 'Note must start with a "---" front-matter delimiter', {
+      source,
+      line: 1,
+    });
+  }
+
+  let closingIndex = -1;
+  for (let i = 1; i < lines.length; i += 1) {
+    if (lines[i].trim() === DELIMITER) {
+      closingIndex = i;
+      break;
+    }
+  }
+  if (closingIndex === -1) {
+    throw new FrontMatterError('UNCLOSED_FRONT_MATTER', 'Front-matter block is missing a closing "---" delimiter', {
+      source,
+      line: lines.length,
+    });
+  }
+
+  LINE_NUMBER_BY_KEY.clear();
+  const meta: Record<string, string> = {};
+  for (let i = 1; i < closingIndex; i += 1) {
+    const lineNo = i + 1;
+    const raw = lines[i];
+    if (!raw.trim()) continue;
+    const separator = raw.indexOf(':');
+    if (separator === -1) {
+      throw new FrontMatterError('MALFORMED_FRONT_MATTER_LINE', `Expected "key: value", got: ${raw.trim()}`, {
+        source,
+        line: lineNo,
+      });
+    }
+    const key = raw.slice(0, separator).trim();
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+      throw new FrontMatterError('MALFORMED_FRONT_MATTER_LINE', `Invalid front-matter key "${key}"`, {
+        source,
+        line: lineNo,
+      });
+    }
+    if (LINE_NUMBER_BY_KEY.has(key)) {
+      throw new FrontMatterError('DUPLICATE_FRONT_MATTER_KEY', `Duplicate front-matter key "${key}"`, {
+        source,
+        field: key,
+        line: lineNo,
+        details: { firstLine: LINE_NUMBER_BY_KEY.get(key) },
+      });
+    }
+    LINE_NUMBER_BY_KEY.set(key, lineNo);
+    const rawValue = raw.slice(separator + 1).trim();
+    meta[key] = stripQuotes(rawValue, source, key, lineNo);
+  }
+
+  const body = lines.slice(closingIndex + 1).join('\n').replace(/^\n+|\n+$/g, '');
+  return { meta, body, startLine: 1, endLine: closingIndex + 1 };
+}
