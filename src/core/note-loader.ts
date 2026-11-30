@@ -119,3 +119,53 @@ const LEGACY_SKIP = /^-\s+\[[^\]]+\]\(/;
  * A bullet that looks like a note entry but lacks a valid timestamp raises a
  * structured `INVALID_LEGACY_ENTRY` error.
  */
+export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
+  const lines = content.split(/\r?\n/);
+  const notes: Note[] = [];
+  const seen = new Set<string>();
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('>') || LEGACY_SKIP.test(trimmed)) {
+      continue;
+    }
+    if (!trimmed.startsWith('- ')) {
+      throw new NoteSchemaError('INVALID_LEGACY_ENTRY', `Unexpected legacy line: ${trimmed}`, {
+        source,
+        line: i + 1,
+      });
+    }
+    const match = LEGACY_ENTRY.exec(trimmed);
+    if (!match) {
+      throw new NoteSchemaError(
+        'INVALID_LEGACY_ENTRY',
+        'Legacy note entry must end with an ISO-8601 timestamp in parentheses',
+        { source, line: i + 1, details: { text: trimmed } },
+      );
+    }
+    const [, text, created_at] = match;
+    const handles = [...text.matchAll(/@[a-z0-9_-]+/gi)].map((m) => m[0]);
+    const category = inferCategory(text);
+    const tags = new Set<string>([category, ...handles.map((h) => h.slice(1).toLowerCase())]);
+    const base = `legacy-${slugify(text)}`;
+    let id = base;
+    let sequence = 2;
+    while (seen.has(id)) {
+      id = `${base}-${sequence}`;
+      sequence += 1;
+    }
+    seen.add(id);
+    notes.push({
+      id,
+      title: text,
+      tags: [...tags].sort(),
+      created_at,
+      body: `- ${text} (${created_at})`,
+      category,
+      source,
+      collaborators: handles,
+    });
+  }
+  return notes;
+}
