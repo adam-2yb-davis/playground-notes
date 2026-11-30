@@ -79,12 +79,29 @@ export function validateNoteFile(stem, content) {
 /** Validate files in `notesDir` plus index coverage and duplicate ids. */
 export function validateNotesDir(notesDir) {
   const errors = [];
-  const entries = [];
-  for (const file of files) {
-    const stem = file.slice(0, -3);
-    const { meta, errors: fileErrors } = validateNoteFile(stem, readFileSync(join(notesDir, file), 'utf8'));
-    errors.push(...fileErrors);
-    entries.push({ file, meta });
+  let entries;
+  try {
+    const notes = loadNotesFromDir(notesDir);
+    entries = notes.map((note) => ({
+      file: `${note.id}.md`,
+      meta: {
+        id: note.id,
+        title: note.title,
+        category: note.category,
+        recorded_at: note.recorded_at,
+        created_at: note.created_at,
+        tags: note.tags.join(', '),
+        source: note.source,
+        migrated_on: note.migrated_on,
+        collaborators: note.collaborators?.join(', ') ?? 'none',
+      },
+    }));
+  } catch (error) {
+    if (error instanceof NoteError) {
+      errors.push(error.format());
+      return { entries: [], errors };
+    }
+    throw error;
   }
   const index = readFileSync(join(notesDir, 'README.md'), 'utf8');
   const seenIds = new Set();
