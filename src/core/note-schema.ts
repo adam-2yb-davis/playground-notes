@@ -78,3 +78,36 @@ function checkIsoTimestamp(value: string, field: string, options: NormalizeNoteO
   return value;
 }
 
+function checkIsoDate(value: string, field: string, options: NormalizeNoteOptions): string {
+  if (!ISO_DATE_PATTERN.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+    throw new NoteSchemaError('INVALID_FIELD_VALUE', `Field "${field}" must be an ISO date (YYYY-MM-DD)`, {
+      source: options.source,
+      field,
+      line: fieldLine(options, field),
+      details: { value },
+    });
+  }
+  return value;
+}
+
+function normalizeTags(
+  raw: string | undefined,
+  category: NoteCategory | undefined,
+  collaborators: string[],
+  options: NormalizeNoteOptions,
+): string[] {
+  const tags = raw === undefined
+    ? []
+    : parseListValue(raw, options.source ?? '<content>', 'tags', fieldLine(options, 'tags'));
+  const derived = new Set<string>(tags.map((tag) => tag.toLowerCase()));
+  if (category) derived.add(category);
+  for (const handle of collaborators) derived.add(handle.replace(/^@/, '').toLowerCase());
+  return [...derived].sort();
+}
+
+/**
+ * Validate raw front-matter metadata and produce a canonical `Note` object.
+ *
+ * Legacy notes without `tags` or `created_at` are supported by deriving tags from
+ * `category`/`collaborators` and using `recorded_at` as `created_at`.
+ */
