@@ -1,5 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
 import { NoteLoadError, NoteSchemaError } from './errors/index.ts';
 import { parseFrontMatter, type ParsedFrontMatter } from './frontmatter.ts';
 import { normalizeNote, type Note, type NoteCategory } from './note-schema.ts';
