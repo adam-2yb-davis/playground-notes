@@ -29,3 +29,22 @@ export interface ResolvedPaths {
   /** Absolute path to the notes index file. */
   indexPath: string;
 }
+
+export interface PathOptions {
+  /** Workspace root used to resolve default paths (default: `process.cwd()`). */
+  rootDir?: string;
+  /** Override for the categorized notes directory. */
+  notesDir?: string;
+  /** Override for the legacy `NOTES.md` path. */
+  legacyPath?: string;
+}
+
+/** Extract the expected note id from a Markdown filename. */
+export function noteStemFromPath(filePath: string): string {
+  return basename(filePath).replace(/\.md$/i, '');
+}
+
+/** Check whether a directory entry is a discoverable note Markdown file. */
+export function isNoteFilename(filename: string): boolean {
+  return filename.endsWith(NOTE_EXTENSION) && filename !== INDEX_FILENAME;
+}
