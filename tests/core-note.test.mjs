@@ -222,3 +222,62 @@ This file is deprecated.
   assert.ok(notes[1].tags.includes('noblecactus3623'));
   assert.equal(notes[2].id, 'legacy-update-notes-1-2');
 });
+
+test('parseLegacyNotes raises structured errors for malformed bullet entries', () => {
+  assertCode(
+    () => parseLegacyNotes('- Missing timestamp\n', 'NOTES.md'),
+    NoteSchemaError,
+    'INVALID_LEGACY_ENTRY',
+  );
+  assertCode(
+    () => parseLegacyNotes('- [link](README.md)\n', 'NOTES.md'),
+    NoteSchemaError,
+    'INVALID_LEGACY_ENTRY',
+  );
+});
+
+test('loadNote and loadNotesFromDir use the core loader', () => {
+  withTempFiles((root) => {
+    const notesDir = join(root, 'docs', 'notes');
+    mkdirSync(notesDir, { recursive: true });
+    writeFileSync(join(notesDir, 'README.md'), '# Index\n');
+    writeFileSync(join(notesDir, 'activity-update-001.md'), LEGACY);
+    const single = loadNote(join(notesDir, 'activity-update-001.md'));
+    assert.equal(single.id, 'activity-update-001');
+    assert.equal(single.origin, 'docs');
+    const all = loadNotesFromDir(notesDir);
+    assert.equal(all.length, 1);
+    assert.equal(all[0].title, 'Update notes #1');
+  });
+});
+
+test('loadAllNotes merges modern and legacy notes and rejects duplicate ids', () => {
+  withTempFiles((root) => {
+    const notesDir = join(root, 'docs', 'notes');
+    mkdirSync(notesDir, { recursive: true });
+    writeFileSync(join(notesDir, 'README.md'), '# Index\n');
+    writeFileSync(join(notesDir, 'decision-cache-001.md'), CANONICAL);
+    const legacyPath = join(root, 'NOTES.md');
+    writeFileSync(legacyPath, '# Deprecated\n\n- Update notes #1 (2026-12-21T22:22:22)\n');
+
+    const notes = loadAllNotes({ rootDir: root });
+    assert.equal(notes.length, 2);
+    assert.deepEqual(notes.map((n) => n.origin), ['docs', 'legacy']);
+    assert.deepEqual(notes.map((n) => n.id), ['decision-cache-001', 'legacy-update-notes-1']);
+
+    const excludeLegacy = loadAllNotes({ rootDir: root, includeLegacy: false });
+    assert.equal(excludeLegacy.length, 1);
+
+    writeFileSync(legacyPath, '# Deprecated\n\n- Legacy (2026-12-21T22:22:22)\n');
+    writeFileSync(join(notesDir, 'legacy-legacy.md'), CANONICAL.replace('decision-cache-001', 'legacy-legacy'));
+    assertCode(() => loadAllNotes({ rootDir: root }), NoteLoadError, 'DUPLICATE_NOTE_ID', 'id');
+  });
+});
+
+test('loadAllNotes raises structured errors for missing paths', () => {
+  withTempFiles((root) => {
+    assertCode(() => loadNotesFromDir(resolve(root, 'missing')), NoteLoadError, 'INVALID_NOTES_DIRECTORY');
+    assertCode(() => loadNote(resolve(root, 'missing.md')), NoteLoadError, 'NOTE_NOT_FOUND');
+    assertCode(() => loadLegacyNotes(resolve(root, 'NOTES.md')), NoteLoadError, 'NOTE_NOT_FOUND');
+  });
+});
