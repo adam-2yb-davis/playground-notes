@@ -167,3 +167,58 @@ Body
   assert.deepEqual(note.tags, ['ada', 'collaboration', 'noblecactus3623']);
   assert.deepEqual(note.collaborators, ['@NobleCactus3623', '@ada']);
 });
+
+test('normalizeNote rejects unknown fields, missing fields, bad ids, and bad dates', () => {
+  const parsed = parseFrontMatter(CANONICAL);
+  assertCode(
+    () => normalizeNote({ ...parsed.meta, unknown: 'x' }, ''),
+    NoteSchemaError,
+    'UNKNOWN_FRONT_MATTER_FIELD',
+    'unknown',
+  );
+  assertCode(() => normalizeNote({ title: 'T', created_at: '2026-12-01T00:00:00' }, ''), NoteSchemaError, 'MISSING_REQUIRED_FIELD', 'id');
+  assertCode(() => normalizeNote({ id: 'Bad_ID', title: 'T', created_at: '2026-12-01T00:00:00' }, ''), NoteSchemaError, 'INVALID_ID', 'id');
+  assertCode(
+    () => normalizeNote(parsed.meta, '', { expectedId: 'decision-cache-002' }),
+    NoteSchemaError,
+    'ID_MISMATCH',
+    'id',
+  );
+  assertCode(
+    () => normalizeNote({ ...parsed.meta, created_at: '12/01/2026' }, ''),
+    NoteSchemaError,
+    'INVALID_FIELD_VALUE',
+    'created_at',
+  );
+  assertCode(
+    () => normalizeNote({ ...parsed.meta, category: 'misc' }, ''),
+    NoteSchemaError,
+    'INVALID_FIELD_VALUE',
+    'category',
+  );
+  assertCode(
+    () => normalizeNote({ ...parsed.meta, migrated_on: '2026/11/24' }, ''),
+    NoteSchemaError,
+    'INVALID_FIELD_VALUE',
+    'migrated_on',
+  );
+});
+
+test('parseLegacyNotes extracts timestamped bullets and ignores deprecation prose', () => {
+  const notes = parseLegacyNotes(`# Activity Notes (Deprecated)
+
+This file is deprecated.
+
+- New notes: follow the rules in [README.md](README.md).
+- Update notes #1 (2026-12-21T22:22:22)
+- Collaborative note #1 with @noblecactus3623 (2026-12-21T22:23:02)
+- Update notes #1 (2026-12-22T10:00:00)
+`);
+  assert.equal(notes.length, 3);
+  assert.equal(notes[0].id, 'legacy-update-notes-1');
+  assert.equal(notes[0].category, 'activity');
+  assert.equal(notes[1].id, 'legacy-collaborative-note-1-with-noblecactus3623');
+  assert.deepEqual(notes[1].collaborators, ['@noblecactus3623']);
+  assert.ok(notes[1].tags.includes('noblecactus3623'));
+  assert.equal(notes[2].id, 'legacy-update-notes-1-2');
+});
