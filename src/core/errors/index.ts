@@ -83,3 +83,11 @@ export class FrontMatterError extends NoteError {}
 
 /** Raised when parsed metadata does not satisfy the note schema. */
 export class NoteSchemaError extends NoteError {}
+
+/** Raised when files or directories cannot be read or notes collide. */
+export class NoteLoadError extends NoteError {}
+
+/** Type guard for callers handling errors from the loader. */
+export function isNoteError(value: unknown): value is NoteError {
+  return value instanceof NoteError;
+}
