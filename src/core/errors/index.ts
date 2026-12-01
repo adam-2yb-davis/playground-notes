@@ -31,3 +31,49 @@ export interface NoteErrorOptions {
 }
 
 /** Base class for every structured error raised while parsing or loading notes. */
+export class NoteError extends Error {
+  readonly code: NoteErrorCode;
+  readonly source?: string;
+  readonly field?: string;
+  readonly line?: number;
+  readonly details?: Record<string, unknown>;
+
+  constructor(code: NoteErrorCode, message: string, options: NoteErrorOptions = {}) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = new.target.name;
+    this.code = code;
+    this.source = options.source;
+    this.field = options.field;
+    this.line = options.line;
+    this.details = options.details;
+  }
+
+  /** Human-readable location prefix, e.g. `docs/notes/a.md:4`. */
+  get location(): string {
+    const parts: string[] = [];
+    if (this.source) parts.push(this.source);
+    if (this.line !== undefined) parts.push(String(this.line));
+    return parts.join(':');
+  }
+
+  /** Stable, JSON-serializable representation for logs and CLI consumers. */
+  toJSON(): Record<string, unknown> {
+    const result: Record<string, unknown> = {
+      name: this.name,
+      code: this.code,
+      message: this.message,
+    };
+    if (this.source !== undefined) result.source = this.source;
+    if (this.field !== undefined) result.field = this.field;
+    if (this.line !== undefined) result.line = this.line;
+    if (this.details !== undefined) result.details = this.details;
+    return result;
+  }
+
+  /** One-line diagnostic including location and field context. */
+  format(): string {
+    const prefix = this.location ? `${this.location}: ` : '';
+    const field = this.field ? `[${this.field}] ` : '';
+    return `${prefix}${this.code}: ${field}${this.message}`;
+  }
+}
