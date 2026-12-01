@@ -1,0 +1,19 @@
+/**
+ * Structured error codes emitted by the note schema, front-matter parser, and loader.
+ */
+export type NoteErrorCode =
+  | 'NOTE_NOT_FOUND'
+  | 'NOTE_READ_ERROR'
+  | 'INVALID_NOTES_DIRECTORY'
+  | 'MISSING_FRONT_MATTER'
+  | 'UNCLOSED_FRONT_MATTER'
+  | 'MALFORMED_FRONT_MATTER_LINE'
+  | 'DUPLICATE_FRONT_MATTER_KEY'
+  | 'MALFORMED_LIST_VALUE'
+  | 'UNKNOWN_FRONT_MATTER_FIELD'
+  | 'MISSING_REQUIRED_FIELD'
+  | 'INVALID_FIELD_VALUE'
+  | 'INVALID_ID'
+  | 'ID_MISMATCH'
+  | 'DUPLICATE_NOTE_ID'
+  | 'INVALID_LEGACY_ENTRY';
