@@ -198,3 +198,14 @@ export function normalizeNote(
   if (meta.collaborators !== undefined) note.collaborators = collaborators;
   return note;
 }
+
+/** Return true when a value is a normalized `Note` object. */
+export function isNote(value: unknown): value is Note {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return typeof candidate.id === 'string'
+    && typeof candidate.title === 'string'
+    && Array.isArray(candidate.tags)
+    && typeof candidate.created_at === 'string'
+    && typeof candidate.body === 'string';
+}
