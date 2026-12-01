@@ -77,3 +77,9 @@ export class NoteError extends Error {
     return `${prefix}${this.code}: ${field}${this.message}`;
   }
 }
+
+/** Raised when the front-matter delimiters or key/value lines are malformed. */
+export class FrontMatterError extends NoteError {}
+
+/** Raised when parsed metadata does not satisfy the note schema. */
+export class NoteSchemaError extends NoteError {}
