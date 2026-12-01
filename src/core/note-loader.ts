@@ -21,20 +21,6 @@ export interface LoadedNote extends Note {
   origin: 'docs' | 'legacy';
 }
 
-function readTextFile(filePath: string): string {
-  if (!existsSync(filePath)) {
-    throw new NoteLoadError('NOTE_NOT_FOUND', `Note file not found: ${filePath}`, { source: filePath });
-  }
-  try {
-    return readFileSync(filePath, 'utf8');
-  } catch (cause) {
-    throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read note file: ${filePath}`, {
-      source: filePath,
-      cause,
-    });
-  }
-}
-
 function parseNoteFile(filePath: string, expectedId?: string): { parsed: ParsedFrontMatter; note: Note } {
   const content = readTextFile(filePath);
   const parsed = parseFrontMatter(content, filePath);
