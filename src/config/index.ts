@@ -84,3 +84,26 @@ export function assertNotesDirectory(dir: string): void {
     });
   }
 }
+
+/**
+ * Discover note Markdown files in `notesDir`, sorted by filename.
+ *
+ * The index `README.md` and non-`.md` files are excluded. Missing or
+ * unreadable directories raise a structured `NoteLoadError`.
+ */
+export function discoverNoteFiles(notesDir: string): DiscoveredFile[] {
+  assertNotesDirectory(notesDir);
+  let entries: string[];
+  try {
+    entries = readdirSync(notesDir).filter(isNoteFilename).sort();
+  } catch (cause) {
+    throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read notes directory: ${notesDir}`, {
+      source: notesDir,
+      cause,
+    });
+  }
+  return entries.map((file) => {
+    const filePath = join(notesDir, file);
+    return { filePath, stem: noteStemFromPath(filePath), origin: 'docs' as const };
+  });
+}
