@@ -1,0 +1,31 @@
+/**
+ * Centralized path resolution, default options, and note file discovery.
+ *
+ * All filesystem-facing entrypoints (CLI, services, and core loader) resolve
+ * workspace paths through this module so defaults cannot drift apart.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { NoteLoadError } from '../core/errors/index.ts';
+
+/** Default relative locations of the notes directory and legacy notes file. */
+export const DEFAULT_NOTES_DIR = join('docs', 'notes');
+export const DEFAULT_LEGACY_FILE = 'NOTES.md';
+export const DEFAULT_INDEX_FILE = 'README.md';
+
+/** Filename excluded from note discovery in the notes directory. */
+export const INDEX_FILENAME = 'README.md';
+
+/** Suffix required for discoverable note files. */
+export const NOTE_EXTENSION = '.md';
+
+export interface ResolvedPaths {
+  /** Absolute workspace root. */
+  rootDir: string;
+  /** Absolute path to the categorized notes directory. */
+  notesDir: string;
+  /** Absolute path to the legacy notes file. */
+  legacyPath: string;
+  /** Absolute path to the notes index file. */
+  indexPath: string;
+}
