@@ -111,3 +111,90 @@ function normalizeTags(
  * Legacy notes without `tags` or `created_at` are supported by deriving tags from
  * `category`/`collaborators` and using `recorded_at` as `created_at`.
  */
+export function normalizeNote(
+  meta: Record<string, string>,
+  body: string,
+  options: NormalizeNoteOptions = {},
+): Note {
+  const source = options.source ?? '<content>';
+  for (const key of Object.keys(meta)) {
+    if (!FRONT_MATTER_FIELDS.has(key)) {
+      throw new NoteSchemaError('UNKNOWN_FRONT_MATTER_FIELD', `Unsupported front-matter field "${key}"`, {
+        source,
+        field: key,
+        line: fieldLine(options, key),
+        details: { allowedFields: [...FRONT_MATTER_FIELDS] },
+      });
+    }
+  }
+
+  const id = requireText(meta, 'id', options);
+  if (!ID_PATTERN.test(id)) {
+    throw new NoteSchemaError('INVALID_ID', `Invalid note id "${id}"; expected lowercase kebab-case`, {
+      source,
+      field: 'id',
+      line: fieldLine(options, 'id'),
+      details: { value: id },
+    });
+  }
+  if (options.expectedId && id !== options.expectedId) {
+    throw new NoteSchemaError('ID_MISMATCH', `Note id "${id}" must match file stem "${options.expectedId}"`, {
+      source,
+      field: 'id',
+      line: fieldLine(options, 'id'),
+      details: { expected: options.expectedId, actual: id },
+    });
+  }
+
+  const title = requireText(meta, 'title', options);
+
+  let category: NoteCategory | undefined;
+  if (meta.category !== undefined) {
+    const value = meta.category.trim();
+    if (!(NOTE_CATEGORIES as readonly string[]).includes(value)) {
+      throw new NoteSchemaError('INVALID_FIELD_VALUE', `Unknown category "${value}"`, {
+        source,
+        field: 'category',
+        line: fieldLine(options, 'category'),
+        details: { value, allowed: NOTE_CATEGORIES },
+      });
+    }
+    category = value as NoteCategory;
+  }
+
+  const collaborators = meta.collaborators === undefined
+    ? []
+    : parseListValue(meta.collaborators, source, 'collaborators', fieldLine(options, 'collaborators'));
+
+  const createdAtRaw = meta.created_at?.trim() || meta.recorded_at?.trim();
+  if (!createdAtRaw) {
+    throw new NoteSchemaError('MISSING_REQUIRED_FIELD', 'Required field "created_at" (or legacy "recorded_at") is missing', {
+      source,
+      field: 'created_at',
+    });
+  }
+  const created_at = checkIsoTimestamp(createdAtRaw, meta.created_at ? 'created_at' : 'recorded_at', options);
+
+  let recorded_at: string | undefined;
+  if (meta.recorded_at !== undefined) {
+    recorded_at = checkIsoTimestamp(meta.recorded_at.trim(), 'recorded_at', options);
+  }
+  let migrated_on: string | undefined;
+  if (meta.migrated_on !== undefined) {
+    migrated_on = checkIsoDate(meta.migrated_on.trim(), 'migrated_on', options);
+  }
+
+  const note: Note = {
+    id,
+    title,
+    tags: normalizeTags(meta.tags, category, collaborators, options),
+    created_at,
+    body: body.trim(),
+  };
+  if (category) note.category = category;
+  if (meta.source?.trim()) note.source = meta.source.trim();
+  if (recorded_at) note.recorded_at = recorded_at;
+  if (migrated_on) note.migrated_on = migrated_on;
+  if (meta.collaborators !== undefined) note.collaborators = collaborators;
+  return note;
+}
