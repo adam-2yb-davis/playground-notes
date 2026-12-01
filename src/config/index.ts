@@ -107,3 +107,27 @@ export function discoverNoteFiles(notesDir: string): DiscoveredFile[] {
     return { filePath, stem: noteStemFromPath(filePath), origin: 'docs' as const };
   });
 }
+
+export interface DiscoveredFile {
+  /** Absolute path to the Markdown file. */
+  filePath: string;
+  /** Expected note id derived from the filename stem. */
+  stem: string;
+  /** Whether the file belongs to `docs/notes/` or the legacy file. */
+  origin: 'docs' | 'legacy';
+}
+
+/** Verify that a file exists and return its UTF-8 contents. */
+export function readTextFile(filePath: string): string {
+  if (!existsSync(filePath)) {
+    throw new NoteLoadError('NOTE_NOT_FOUND', `Note file not found: ${filePath}`, { source: filePath });
+  }
+  try {
+    return readFileSync(filePath, 'utf8');
+  } catch (cause) {
+    throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read note file: ${filePath}`, {
+      source: filePath,
+      cause,
+    });
+  }
+}
