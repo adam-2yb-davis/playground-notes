@@ -9,13 +9,7 @@ import {
   type PathOptions,
 } from '../config/index.ts';
 
-export interface LoadNotesOptions {
-  /** Directory containing categorized Markdown notes (default: `docs/notes`). */
-  notesDir?: string;
-  /** Path to the legacy free-form notes file (default: `NOTES.md`). */
-  legacyPath?: string;
-  /** Workspace root used to resolve default paths (default: `process.cwd()`). */
-  rootDir?: string;
+export interface LoadNotesOptions extends PathOptions {
   /** Include legacy `NOTES.md` entries when loading all notes (default: true). */
   includeLegacy?: boolean;
 }
