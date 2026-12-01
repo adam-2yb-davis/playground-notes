@@ -119,3 +119,51 @@ test('parseFrontMatter raises structured errors for malformed blocks', () => {
   assert.equal(error.toJSON().code, 'DUPLICATE_FRONT_MATTER_KEY');
   assert.equal(error.toJSON().field, 'id');
 });
+
+test('parseListValue handles inline arrays, comma lists, and none', () => {
+  assert.deepEqual(parseListValue('[a, "b", c]', 'a.md', 'tags'), ['a', 'b', 'c']);
+  assert.deepEqual(parseListValue('none', 'a.md', 'collaborators'), []);
+  assert.deepEqual(parseListValue('@alice, @bob', 'a.md', 'collaborators'), ['@alice', '@bob']);
+  assertCode(() => parseListValue('[a, b', 'a.md', 'tags'), FrontMatterError, 'MALFORMED_LIST_VALUE', 'tags');
+});
+
+test('normalizeNote builds canonical notes from modern front matter', () => {
+  const parsed = parseFrontMatter(CANONICAL);
+  const note = normalizeNote(parsed.meta, parsed.body, { expectedId: 'decision-cache-001' });
+  assert.equal(isNote(note), true);
+  assert.deepEqual(note, {
+    id: 'decision-cache-001',
+    title: 'Adopt local cache',
+    tags: ['architecture', 'performance'],
+    created_at: '2026-12-01T10:00:00',
+    body: '# Adopt local cache\n\nUse a small in-memory cache.',
+  });
+});
+
+test('normalizeNote upgrades legacy notes and derives tags', () => {
+  const parsed = parseFrontMatter(LEGACY);
+  const note = normalizeNote(parsed.meta, parsed.body, { expectedId: 'activity-update-001' });
+  assert.equal(note.created_at, '2026-12-21T22:22:22');
+  assert.equal(note.recorded_at, '2026-12-21T22:22:22');
+  assert.equal(note.category, 'activity');
+  assert.equal(note.source, 'NOTES.md');
+  assert.equal(note.migrated_on, '2026-11-24');
+  assert.deepEqual(note.collaborators, []);
+  assert.deepEqual(note.tags, ['activity']);
+});
+
+test('normalizeNote derives tags from category and collaborators', () => {
+  const parsed = parseFrontMatter(`---
+id: collaboration-001
+title: Pairing
+category: collaboration
+recorded_at: 2026-12-01T09:00:00Z
+collaborators: [@NobleCactus3623, @ada]
+---
+
+Body
+`);
+  const note = normalizeNote(parsed.meta, parsed.body);
+  assert.deepEqual(note.tags, ['ada', 'collaboration', 'noblecactus3623']);
+  assert.deepEqual(note.collaborators, ['@NobleCactus3623', '@ada']);
+});
