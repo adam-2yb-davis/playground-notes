@@ -1,6 +1,13 @@
 import { NoteLoadError, NoteSchemaError } from './errors/index.ts';
 import { parseFrontMatter, type ParsedFrontMatter } from './frontmatter.ts';
 import { normalizeNote, type Note, type NoteCategory } from './note-schema.ts';
+import {
+  discoverNoteFiles,
+  noteStemFromPath,
+  readTextFile,
+  resolvePaths,
+  type PathOptions,
+} from '../config/index.ts';
 
 export interface LoadNotesOptions {
   /** Directory containing categorized Markdown notes (default: `docs/notes`). */
