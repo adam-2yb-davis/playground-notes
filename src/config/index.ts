@@ -48,3 +48,39 @@ export function noteStemFromPath(filePath: string): string {
 export function isNoteFilename(filename: string): boolean {
   return filename.endsWith(NOTE_EXTENSION) && filename !== INDEX_FILENAME;
 }
+
+/**
+ * Resolve all default workspace paths, applying explicit overrides where given.
+ *
+ * Relative overrides are resolved against `rootDir`; absolute overrides are used
+ * as-is. The root itself is always normalized to an absolute path.
+ */
+export function resolvePaths(options: PathOptions = {}): ResolvedPaths {
+  const rootDir = resolve(options.rootDir ?? process.cwd());
+  const notesDir = resolve(rootDir, options.notesDir ?? DEFAULT_NOTES_DIR);
+  const legacyPath = resolve(rootDir, options.legacyPath ?? DEFAULT_LEGACY_FILE);
+  return {
+    rootDir,
+    notesDir,
+    legacyPath,
+    indexPath: join(notesDir, DEFAULT_INDEX_FILE),
+  };
+}
+
+/** Verify that `dir` exists and is a directory, raising a structured error otherwise. */
+export function assertNotesDirectory(dir: string): void {
+  let isDirectory: boolean;
+  try {
+    isDirectory = statSync(dir).isDirectory();
+  } catch (cause) {
+    throw new NoteLoadError('INVALID_NOTES_DIRECTORY', `Notes directory not found: ${dir}`, {
+      source: dir,
+      cause,
+    });
+  }
+  if (!isDirectory) {
+    throw new NoteLoadError('INVALID_NOTES_DIRECTORY', `Notes path is not a directory: ${dir}`, {
+      source: dir,
+    });
+  }
+}
