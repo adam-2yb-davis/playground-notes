@@ -83,10 +83,10 @@ const LEGACY_SKIP = /^-\s+(?:New notes\b|Baseline audit\b|Change history\b|Pleas
 /**
  * Parse legacy free-form `NOTES.md` entries into canonical notes.
  *
- * Deprecation notices and link bullets are ignored; bullet entries carrying an
- * ISO timestamp in trailing parentheses become notes with derived ids and tags.
- * A bullet that looks like a note entry but lacks a valid timestamp raises a
- * structured `INVALID_LEGACY_ENTRY` error.
+ * Headings, prose, and deprecation guidance bullets are ignored; bullet entries
+ * carrying an ISO timestamp in trailing parentheses become notes with derived
+ * ids and tags. Any other bullet without a valid timestamp raises a structured
+ * `INVALID_LEGACY_ENTRY` error.
  */
 export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
   const lines = content.split(/\r?\n/);
