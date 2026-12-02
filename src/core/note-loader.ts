@@ -40,8 +40,7 @@ function parseNoteFile(filePath: string, expectedId?: string): { parsed: ParsedF
 
 /** Load and validate a single Markdown note file. */
 export function loadNote(filePath: string): LoadedNote {
-  const stem = basename(filePath).replace(/\.md$/i, '');
-  const { note } = parseNoteFile(filePath, stem);
+  const { note } = parseNoteFile(filePath, noteStemFromPath(filePath));
   return { ...note, filePath, origin: 'docs' };
 }
 
