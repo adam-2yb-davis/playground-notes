@@ -148,9 +148,7 @@ export function loadLegacyNotes(legacyPath: string): LoadedNote[] {
 
 /** Load notes from both `docs/notes/` and legacy `NOTES.md`, rejecting duplicate ids. */
 export function loadAllNotes(options: LoadNotesOptions = {}): LoadedNote[] {
-  const root = options.rootDir ?? process.cwd();
-  const notesDir = options.notesDir ?? resolve(root, 'docs', 'notes');
-  const legacyPath = options.legacyPath ?? resolve(root, 'NOTES.md');
+  const { notesDir, legacyPath } = resolvePaths(options);
   const notes = loadNotesFromDir(notesDir);
   if (options.includeLegacy !== false) {
     notes.push(...loadLegacyNotes(legacyPath));
