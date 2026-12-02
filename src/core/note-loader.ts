@@ -100,10 +100,7 @@ export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
       continue;
     }
     if (!trimmed.startsWith('- ')) {
-      throw new NoteSchemaError('INVALID_LEGACY_ENTRY', `Unexpected legacy line: ${trimmed}`, {
-        source,
-        line: i + 1,
-      });
+      continue;
     }
     const match = LEGACY_ENTRY.exec(trimmed);
     if (!match) {
