@@ -77,7 +77,8 @@ function slugify(text: string): string {
 }
 
 const LEGACY_ENTRY = /^-\s+(.+?)\s+\((\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)\)\s*$/;
-const LEGACY_SKIP = /^-\s+\[[^\]]+\]\(/;
+/** Deprecation guidance bullets in `NOTES.md` that point readers to the new layout. */
+const LEGACY_SKIP = /^-\s+(?:New notes\b|Baseline audit\b|Change history\b|Please do not add\b)/i;
 
 /**
  * Parse legacy free-form `NOTES.md` entries into canonical notes.
