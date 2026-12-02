@@ -48,7 +48,7 @@ export function loadNote(filePath: string): LoadedNote {
 export function loadNotesFromDir(notesDir: string): LoadedNote[] {
   return discoverNoteFiles(notesDir).map(({ filePath, stem, origin }) => {
     const { note } = parseNoteFile(filePath, stem);
-    return { ...note, filePath, origin: 'docs' as const };
+    return { ...note, filePath, origin };
   });
 }
 
