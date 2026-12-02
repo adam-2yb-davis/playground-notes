@@ -46,23 +46,7 @@ export function loadNote(filePath: string): LoadedNote {
 
 /** Load all `*.md` notes from `docs/notes/` (excluding `README.md`). */
 export function loadNotesFromDir(notesDir: string): LoadedNote[] {
-  if (!existsSync(notesDir)) {
-    throw new NoteLoadError('INVALID_NOTES_DIRECTORY', `Notes directory not found: ${notesDir}`, {
-      source: notesDir,
-    });
-  }
-  let files: string[];
-  try {
-    files = readdirSync(notesDir).filter((file) => file.endsWith('.md') && file !== 'README.md').sort();
-  } catch (cause) {
-    throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read notes directory: ${notesDir}`, {
-      source: notesDir,
-      cause,
-    });
-  }
-  return files.map((file) => {
-    const filePath = join(notesDir, file);
-    const stem = file.slice(0, -3);
+  return discoverNoteFiles(notesDir).map(({ filePath, stem, origin }) => {
     const { note } = parseNoteFile(filePath, stem);
     return { ...note, filePath, origin: 'docs' as const };
   });
