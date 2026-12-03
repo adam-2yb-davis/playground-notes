@@ -166,14 +166,18 @@ export function resolvePaths(options: PathOptions = {}): ResolvedPaths {
 }
 
 /** Verify that `dir` exists and is a directory, raising a structured error otherwise. */
-export function assertNotesDirectory(dir: string): void {
+export function assertNotesDirectory(dir: string, rootDir?: string): void {
+  assertValidPath(dir, 'notesDir');
+  if (rootDir) assertInsideWorkspace(rootDir, dir, 'notesDir');
   let isDirectory: boolean;
   try {
     isDirectory = statSync(dir).isDirectory();
   } catch (cause) {
     throw new NoteLoadError('INVALID_NOTES_DIRECTORY', `Notes directory not found: ${dir}`, {
       source: dir,
+      field: 'notesDir',
       cause,
+      hint: 'Create the notes directory or pass an existing notesDir',
     });
   }
   if (!isDirectory) {
