@@ -4,8 +4,8 @@
  * All filesystem-facing entrypoints (CLI, services, and core loader) resolve
  * workspace paths through this module so defaults cannot drift apart.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { NoteLoadError } from '../core/errors/index.ts';
 
 /** Default relative locations of the notes directory and legacy notes file. */
@@ -18,6 +18,12 @@ export const INDEX_FILENAME = 'README.md';
 
 /** Suffix required for discoverable note files. */
 export const NOTE_EXTENSION = '.md';
+
+/** Only UTF-8 (with or without BOM) note files are supported. */
+export const SUPPORTED_ENCODINGS = new Set(['utf8', 'utf-8']);
+const UTF8_BOM = /^\uFEFF/;
+const UTF16_LE_BOM = Buffer.from([0xff, 0xfe]);
+const UTF16_BE_BOM = Buffer.from([0xfe, 0xff]);
 
 export interface ResolvedPaths {
   /** Absolute workspace root. */
@@ -37,6 +43,13 @@ export interface PathOptions {
   notesDir?: string;
   /** Override for the legacy `NOTES.md` path. */
   legacyPath?: string;
+}
+
+export interface ReadTextOptions {
+  /** Workspace root to enforce containment against, when supplied. */
+  rootDir?: string;
+  /** Declared encoding; only UTF-8 variants are accepted (default: `utf8`). */
+  encoding?: string;
 }
 
 /** Extract the expected note id from a Markdown filename. */
