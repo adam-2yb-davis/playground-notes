@@ -183,6 +183,8 @@ export function assertNotesDirectory(dir: string, rootDir?: string): void {
   if (!isDirectory) {
     throw new NoteLoadError('INVALID_NOTES_DIRECTORY', `Notes path is not a directory: ${dir}`, {
       source: dir,
+      field: 'notesDir',
+      hint: 'Pass a directory path as notesDir',
     });
   }
 }
@@ -193,14 +195,15 @@ export function assertNotesDirectory(dir: string, rootDir?: string): void {
  * The index `README.md` and non-`.md` files are excluded. Missing or
  * unreadable directories raise a structured `NoteLoadError`.
  */
-export function discoverNoteFiles(notesDir: string): DiscoveredFile[] {
-  assertNotesDirectory(notesDir);
+export function discoverNoteFiles(notesDir: string, rootDir?: string): DiscoveredFile[] {
+  assertNotesDirectory(notesDir, rootDir);
   let entries: string[];
   try {
     entries = readdirSync(notesDir).filter(isNoteFilename).sort();
   } catch (cause) {
     throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read notes directory: ${notesDir}`, {
       source: notesDir,
+      field: 'notesDir',
       cause,
     });
   }
