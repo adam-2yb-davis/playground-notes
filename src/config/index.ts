@@ -62,16 +62,101 @@ export function isNoteFilename(filename: string): boolean {
   return filename.endsWith(NOTE_EXTENSION) && filename !== INDEX_FILENAME;
 }
 
+function normalizeCase(path: string): string {
+  return process.platform === 'win32' ? path.toLowerCase() : path;
+}
+
+/** Validate that a user-supplied path string is non-empty and contains no NUL bytes. */
+export function assertValidPath(value: string, label: string): void {
+  if (typeof value !== 'string' || !value.trim() || value.includes('\0')) {
+    throw new NoteLoadError('INVALID_PATH', `Invalid ${label}: expected a non-empty path without NUL bytes`, {
+      source: value,
+      field: label,
+      hint: `Provide a valid filesystem path for ${label}`,
+    });
+  }
+}
+
+/**
+ * Verify that `target` resolves inside `rootDir`, including through symlinks.
+ *
+ * Both lexical containment and, when the target exists, realpath containment are
+ * checked so `..` segments and symlink redirects cannot escape the workspace.
+ */
+export function assertInsideWorkspace(rootDir: string, target: string, label = 'path'): void {
+  const root = resolve(rootDir);
+  const resolved = resolve(root, target);
+  const rel = relative(root, resolved);
+  const lexicallyInside = rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+  if (!lexicallyInside) {
+    throw new NoteLoadError('PATH_ESCAPES_WORKSPACE', `${label} escapes the workspace root: ${target}`, {
+      source: target,
+      field: label,
+      details: { rootDir: root, resolvedPath: resolved },
+      hint: `Keep ${label} inside ${root}`,
+    });
+  }
+  if (existsSync(resolved)) {
+    try {
+      const realRoot = normalizeCase(realpathSync(root));
+      const realTarget = normalizeCase(realpathSync(resolved));
+      const realRel = relative(realRoot, realTarget);
+      if (realRel === '' || realRel.startsWith('..') || isAbsolute(realRel) || realRel.split(sep).includes('..')) {
+        throw new NoteLoadError('PATH_ESCAPES_WORKSPACE', `${label} escapes the workspace root via symlink: ${target}`, {
+          source: target,
+          field: label,
+          details: { rootDir: root, resolvedPath: resolved },
+          hint: `Keep ${label} inside ${root}`,
+        });
+      }
+    } catch (cause) {
+      if (cause instanceof NoteLoadError) throw cause;
+      throw new NoteLoadError('NOTE_READ_ERROR', `Unable to resolve ${label}: ${target}`, {
+        source: target,
+        field: label,
+        cause,
+      });
+    }
+  }
+}
+
 /**
  * Resolve all default workspace paths, applying explicit overrides where given.
  *
  * Relative overrides are resolved against `rootDir`; absolute overrides are used
- * as-is. The root itself is always normalized to an absolute path.
+ * as-is. The root itself is always normalized to an absolute path and must be an
+ * existing directory; overrides must stay within the workspace root.
  */
 export function resolvePaths(options: PathOptions = {}): ResolvedPaths {
-  const rootDir = resolve(options.rootDir ?? process.cwd());
-  const notesDir = resolve(rootDir, options.notesDir ?? DEFAULT_NOTES_DIR);
-  const legacyPath = resolve(rootDir, options.legacyPath ?? DEFAULT_LEGACY_FILE);
+  const rootInput = options.rootDir ?? process.cwd();
+  assertValidPath(rootInput, 'rootDir');
+  const rootDir = resolve(rootInput);
+  try {
+    if (!statSync(rootDir).isDirectory()) {
+      throw new NoteLoadError('INVALID_WORKSPACE_ROOT', `Workspace root is not a directory: ${rootDir}`, {
+        source: rootDir,
+        field: 'rootDir',
+        hint: 'Pass an existing workspace directory as rootDir',
+      });
+    }
+  } catch (cause) {
+    if (cause instanceof NoteLoadError) throw cause;
+    throw new NoteLoadError('INVALID_WORKSPACE_ROOT', `Workspace root not found: ${rootDir}`, {
+      source: rootDir,
+      field: 'rootDir',
+      cause,
+      hint: 'Pass an existing workspace directory as rootDir',
+    });
+  }
+
+  const notesDirInput = options.notesDir ?? DEFAULT_NOTES_DIR;
+  const legacyInput = options.legacyPath ?? DEFAULT_LEGACY_FILE;
+  assertValidPath(notesDirInput, 'notesDir');
+  assertValidPath(legacyInput, 'legacyPath');
+  const notesDir = resolve(rootDir, notesDirInput);
+  const legacyPath = resolve(rootDir, legacyInput);
+  assertInsideWorkspace(rootDir, notesDir, 'notesDir');
+  assertInsideWorkspace(rootDir, legacyPath, 'legacyPath');
   return {
     rootDir,
     notesDir,
