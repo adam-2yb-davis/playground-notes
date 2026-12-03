@@ -205,10 +205,12 @@ export function discoverNoteFiles(notesDir: string, rootDir?: string): Discovere
       source: notesDir,
       field: 'notesDir',
       cause,
+      hint: 'Check directory permissions',
     });
   }
   return entries.map((file) => {
     const filePath = join(notesDir, file);
+    if (rootDir) assertInsideWorkspace(rootDir, filePath, 'note file');
     return { filePath, stem: noteStemFromPath(filePath), origin: 'docs' as const };
   });
 }
@@ -222,8 +224,19 @@ export interface DiscoveredFile {
   origin: 'docs' | 'legacy';
 }
 
-/** Verify that a file exists and return its UTF-8 contents. */
-export function readTextFile(filePath: string): string {
+/** Verify that a file exists, is UTF-8 encoded, and return its text contents. */
+export function readTextFile(filePath: string, options: ReadTextOptions = {}): string {
+  assertValidPath(filePath, 'filePath');
+  const encoding = options.encoding ?? 'utf8';
+  if (!SUPPORTED_ENCODINGS.has(encoding.toLowerCase())) {
+    throw new NoteLoadError('UNSUPPORTED_ENCODING', `Unsupported encoding "${encoding}"; only UTF-8 is supported`, {
+      source: filePath,
+      field: 'encoding',
+      details: { encoding, supported: [...SUPPORTED_ENCODINGS] },
+      hint: 'Save note files as UTF-8',
+    });
+  }
+  if (options.rootDir) assertInsideWorkspace(options.rootDir, filePath, 'note file');
   if (!existsSync(filePath)) {
     throw new NoteLoadError('NOTE_NOT_FOUND', `Note file not found: ${filePath}`, { source: filePath });
   }
