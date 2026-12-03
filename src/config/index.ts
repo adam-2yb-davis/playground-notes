@@ -253,9 +253,64 @@ export function readTextFile(filePath: string, options: ReadTextOptions = {}): s
     }
     buffer = readFileSync(filePath);
   } catch (cause) {
+    if (cause instanceof NoteLoadError) throw cause;
     throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read note file: ${filePath}`, {
       source: filePath,
       cause,
+      hint: 'Check file permissions',
+    });
+  }
+
+  if (buffer.subarray(0, 2).equals(UTF16_LE_BOM) || buffer.subarray(0, 2).equals(UTF16_BE_BOM)) {
+    throw new NoteLoadError('UNSUPPORTED_ENCODING', `UTF-16 encoded file is not supported: ${filePath}`, {
+      source: filePath,
+      field: 'encoding',
+      details: { detected: 'utf-16' },
+      hint: 'Convert the file to UTF-8',
+    });
+  }
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch (cause) {
+    throw new NoteLoadError('UNSUPPORTED_ENCODING', `File is not valid UTF-8: ${filePath}`, {
+      source: filePath,
+      field: 'encoding',
+      details: { detected: 'invalid-utf-8' },
+      cause,
+      hint: 'Convert the file to UTF-8',
+    });
+  }
+  return text.replace(UTF8_BOM, '');
+}
+
+/** Read the notes index `README.md`, raising structured errors when missing or unreadable. */
+export function readIndexFile(indexPath: string, rootDir?: string): string {
+  assertValidPath(indexPath, 'indexPath');
+  if (rootDir) assertInsideWorkspace(rootDir, indexPath, 'index file');
+  if (!existsSync(indexPath)) {
+    throw new NoteLoadError('MISSING_INDEX_FILE', `Notes index file not found: ${indexPath}`, {
+      source: indexPath,
+      hint: 'Create README.md in the notes directory',
+    });
+  }
+  try {
+    return readTextFile(indexPath, { rootDir });
+  } catch (cause) {
+    if (cause instanceof NoteLoadError && cause.code === 'NOTE_NOT_FOUND') {
+      throw new NoteLoadError('MISSING_INDEX_FILE', `Notes index file not found: ${indexPath}`, {
+        source: indexPath,
+        cause,
+        hint: 'Create README.md in the notes directory',
+      });
+    }
+    if (cause instanceof NoteLoadError && cause.code === 'UNSUPPORTED_ENCODING') {
+      throw cause;
+    }
+    throw new NoteLoadError('INDEX_READ_ERROR', `Unable to read notes index: ${indexPath}`, {
+      source: indexPath,
+      cause,
+      hint: 'Check index file permissions',
     });
   }
 }
