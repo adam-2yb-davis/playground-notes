@@ -238,10 +238,20 @@ export function readTextFile(filePath: string, options: ReadTextOptions = {}): s
   }
   if (options.rootDir) assertInsideWorkspace(options.rootDir, filePath, 'note file');
   if (!existsSync(filePath)) {
-    throw new NoteLoadError('NOTE_NOT_FOUND', `Note file not found: ${filePath}`, { source: filePath });
+    throw new NoteLoadError('NOTE_NOT_FOUND', `Note file not found: ${filePath}`, {
+      source: filePath,
+      hint: 'Check the path or create the missing note file',
+    });
   }
+  let buffer: Buffer;
   try {
-    return readFileSync(filePath, 'utf8');
+    if (!statSync(filePath).isFile()) {
+      throw new NoteLoadError('NOTE_READ_ERROR', `Note path is not a regular file: ${filePath}`, {
+        source: filePath,
+        hint: 'Pass a file path rather than a directory',
+      });
+    }
+    buffer = readFileSync(filePath);
   } catch (cause) {
     throw new NoteLoadError('NOTE_READ_ERROR', `Unable to read note file: ${filePath}`, {
       source: filePath,
