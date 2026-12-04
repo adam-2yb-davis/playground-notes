@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  EXIT_CODES,
   NOTE_CATEGORIES,
   NoteError,
+  exitCodeForError,
   parseFrontMatter as parseCoreFrontMatter,
   loadNotesFromDir,
   normalizeNote,
