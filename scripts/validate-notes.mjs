@@ -115,14 +115,22 @@ export function validateNotesDir(notesDir, options = {}) {
     throw error;
   }
 
-  const index = readFileSync(join(notesDir, 'README.md'), 'utf8');
-  const seenIds = new Set();
-  for (const { file, meta } of entries) {
-    if (!index.includes(file)) errors.push(`README.md: missing index link for ${file}`);
-    if (meta.id) {
-      if (seenIds.has(meta.id)) errors.push(`duplicate id "${meta.id}"`);
-      seenIds.add(meta.id);
+  try {
+    const index = readIndexFile(indexPath, options.enforceWorkspace === false ? undefined : rootDir);
+    const seenIds = new Set();
+    for (const { file, meta } of entries) {
+      if (!index.includes(file)) errors.push(`README.md: missing index link for ${file}`);
+      if (meta.id) {
+        if (seenIds.has(meta.id)) errors.push(`duplicate id "${meta.id}"`);
+        seenIds.add(meta.id);
+      }
     }
+  } catch (error) {
+    if (error instanceof NoteError) {
+      errors.push(error.format());
+      return { entries, errors, exitCode: error.exitCode };
+    }
+    throw error;
   }
   return { entries, errors };
 }
