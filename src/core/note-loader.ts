@@ -28,9 +28,14 @@ export interface LoadedNote extends Note {
   origin: 'docs' | 'legacy';
 }
 
-function parseNoteFile(filePath: string, expectedId?: string): { parsed: ParsedFrontMatter; note: Note } {
-  const content = readTextFile(filePath);
+function parseNoteFile(
+  filePath: string,
+  expectedId?: string,
+  options: { rootDir?: string; encoding?: string } = {},
+): { parsed: ParsedFrontMatter; note: Note } {
+  const content = readTextFile(filePath, { rootDir: options.rootDir, encoding: options.encoding });
   const parsed = parseFrontMatter(content, filePath);
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/);
   const fieldLines: Record<string, number> = {};
   for (const key of Object.keys(parsed.meta)) {
     for (let i = 1; i < parsed.endLine; i += 1) {
