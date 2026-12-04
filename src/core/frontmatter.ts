@@ -109,10 +109,11 @@ export function parseFrontMatter(content: string, source = '<content>'): ParsedF
         source,
         field: key,
         line: lineNo,
-        details: { firstLine: LINE_NUMBER_BY_KEY.get(key) },
+        details: { firstLine: lineNumberByKey.get(key) },
+        hint: `Remove the duplicate "${key}" line or keep only one value`,
       });
     }
-    LINE_NUMBER_BY_KEY.set(key, lineNo);
+    lineNumberByKey.set(key, lineNo);
     const rawValue = raw.slice(separator + 1).trim();
     meta[key] = stripQuotes(rawValue, source, key, lineNo);
   }
