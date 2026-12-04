@@ -132,15 +132,25 @@ export function validateNotesDir(notesDir, options = {}) {
     }
     throw error;
   }
-  return { entries, errors };
+  return { entries, errors, exitCode: errors.length ? EXIT_CODES.FORMAT_ERROR : EXIT_CODES.SUCCESS };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { errors } = validateNotesDir(join(process.cwd(), 'docs', 'notes'));
-  if (errors.length) {
-    for (const error of errors) console.error(`ERROR: ${error}`);
-    process.exitCode = 1;
-  } else {
-    console.log('All notes passed validation.');
+  try {
+    const result = validateNotesDir(join(process.cwd(), 'docs', 'notes'));
+    if (result.errors.length) {
+      for (const error of result.errors) console.error(`ERROR: ${error}`);
+      process.exitCode = result.exitCode;
+    } else {
+      console.log('All notes passed validation.');
+    }
+  } catch (error) {
+    if (error instanceof NoteError) {
+      console.error(`ERROR: ${error.format()}`);
+      process.exitCode = error.exitCode;
+    } else {
+      console.error(`ERROR: UNEXPECTED_ERROR: ${error instanceof Error ? error.message : String(error)}`);
+      process.exitCode = exitCodeForError(error);
+    }
   }
 }
