@@ -52,11 +52,18 @@ function validateListItem(item: string, source: string, field: string, line?: nu
  * this keeps parsing deterministic without external YAML dependencies.
  */
 export function parseFrontMatter(content: string, source = '<content>'): ParsedFrontMatter {
-  const lines = content.split(/\r?\n/);
+  if (typeof content !== 'string') {
+    throw new NoteSchemaError('INVALID_INPUT', 'Note content must be a string', {
+      source,
+      hint: 'Read the note file as UTF-8 text before parsing',
+    });
+  }
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/);
   if (lines[0]?.trim() !== DELIMITER) {
     throw new FrontMatterError('MISSING_FRONT_MATTER', 'Note must start with a "---" front-matter delimiter', {
       source,
       line: 1,
+      hint: 'Add a leading "---" line followed by key: value metadata and a closing "---"',
     });
   }
 
