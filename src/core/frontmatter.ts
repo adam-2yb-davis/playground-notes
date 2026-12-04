@@ -135,9 +135,33 @@ export function parseListValue(raw: string, source: string, field: string, line?
         source,
         field,
         line,
+        hint: 'Close the list with "]" or use a comma-separated value',
       });
     }
     content = content.slice(1, -1);
+  } else if (content.includes(']') || content.includes('[')) {
+    throw new FrontMatterError('MALFORMED_LIST_VALUE', `Unexpected bracket in "${field}" list`, {
+      source,
+      field,
+      line,
+      hint: 'Use "[a, b]" or "a, b" without stray brackets',
+    });
+  }
+
+  const parts = content.split(',');
+  const items: string[] = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const item = parts[i].trim();
+    if (!item) {
+      if (i === parts.length - 1) continue;
+      throw new FrontMatterError('MALFORMED_LIST_VALUE', `Empty item in "${field}" list`, {
+        source,
+        field,
+        line,
+        hint: 'Remove empty entries between commas',
+      });
+    }
+    items.push(validateListItem(item, source, field, line));
   }
   return content
     .split(',')
