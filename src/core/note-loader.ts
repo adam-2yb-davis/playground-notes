@@ -40,13 +40,17 @@ function parseNoteFile(
   for (const key of Object.keys(parsed.meta)) {
     for (let i = 1; i < parsed.endLine; i += 1) {
       // Number of the first line containing `key:` inside the front-matter block.
-      if (new RegExp(`^${key}\\s*:`).test(content.split(/\r?\n/)[i])) {
+      if (new RegExp(`^${key}\\s*:`).test(lines[i])) {
         fieldLines[key] = i + 1;
         break;
       }
     }
   }
-  const note = normalizeNote(parsed.meta, parsed.body, { source: filePath, expectedId, fieldLines });
+  const note = normalizeNote(parsed.meta, parsed.body, {
+    source: filePath,
+    expectedId,
+    fieldLines,
+  });
   return { parsed, note };
 }
 
