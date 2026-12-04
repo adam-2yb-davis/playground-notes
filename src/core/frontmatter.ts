@@ -23,9 +23,26 @@ function stripQuotes(value: string, source: string, field: string, line: number)
       source,
       field,
       line,
+      hint: 'Close the quoted value or remove the leading quote',
     });
   }
   return value;
+}
+
+function validateListItem(item: string, source: string, field: string, line?: number): string {
+  const trimmed = item.trim();
+  const stripped = trimmed.replace(/^["']|["']$/g, '');
+  if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
+    if (trimmed.length < 2 || trimmed[trimmed.length - 1] !== trimmed[0]) {
+      throw new FrontMatterError('MALFORMED_LIST_VALUE', `Unclosed quote in "${field}" list item`, {
+        source,
+        field,
+        line,
+        hint: 'Close the quote around the list item',
+      });
+    }
+  }
+  return stripped;
 }
 
 /**
