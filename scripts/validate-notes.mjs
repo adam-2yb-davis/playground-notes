@@ -9,8 +9,10 @@ import {
   loadNotesFromDir,
   normalizeNote,
 } from '../src/core/index.ts';
+import { readIndexFile, resolvePaths } from '../src/config/index.ts';
 
 export const CATEGORIES = new Set(NOTE_CATEGORIES);
+export { EXIT_CODES, exitCodeForError };
 
 const FILENAME_PATTERN = /^([a-z]+(?:-[a-z0-9]+)*)-(\d{3})$/;
 const LEGACY_PROVENANCE_FIELDS = ['category', 'recorded_at', 'source', 'migrated_on', 'collaborators'];
