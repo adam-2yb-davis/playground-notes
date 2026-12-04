@@ -78,10 +78,11 @@ export function parseFrontMatter(content: string, source = '<content>'): ParsedF
     throw new FrontMatterError('UNCLOSED_FRONT_MATTER', 'Front-matter block is missing a closing "---" delimiter', {
       source,
       line: lines.length,
+      hint: 'Add a closing "---" line after the metadata fields',
     });
   }
 
-  LINE_NUMBER_BY_KEY.clear();
+  const lineNumberByKey = new Map<string, number>();
   const meta: Record<string, string> = {};
   for (let i = 1; i < closingIndex; i += 1) {
     const lineNo = i + 1;
