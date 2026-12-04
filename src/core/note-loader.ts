@@ -6,6 +6,7 @@ import {
   assertValidPath,
   discoverNoteFiles,
   noteStemFromPath,
+  readIndexFile,
   readTextFile,
   resolvePaths,
   type PathOptions,
@@ -14,6 +15,10 @@ import {
 export interface LoadNotesOptions extends PathOptions {
   /** Include legacy `NOTES.md` entries when loading all notes (default: true). */
   includeLegacy?: boolean;
+  /** Enforce that note files stay inside the resolved workspace root. */
+  enforceWorkspace?: boolean;
+  /** Declared text encoding for note files (default: `utf8`). */
+  encoding?: string;
 }
 
 export interface LoadedNote extends Note {
