@@ -2,6 +2,8 @@ import { NoteLoadError, NoteSchemaError } from './errors/index.ts';
 import { parseFrontMatter, type ParsedFrontMatter } from './frontmatter.ts';
 import { normalizeNote, type Note, type NoteCategory } from './note-schema.ts';
 import {
+  assertInsideWorkspace,
+  assertValidPath,
   discoverNoteFiles,
   noteStemFromPath,
   readTextFile,

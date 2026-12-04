@@ -163,8 +163,5 @@ export function parseListValue(raw: string, source: string, field: string, line?
     }
     items.push(validateListItem(item, source, field, line));
   }
-  return content
-    .split(',')
-    .map((item) => item.trim().replace(/^["']|["']$/g, ''))
-    .filter((item) => item.length > 0);
+  return items;
 }
