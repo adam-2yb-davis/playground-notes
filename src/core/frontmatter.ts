@@ -1,4 +1,4 @@
-import { FrontMatterError } from './errors/index.ts';
+import { FrontMatterError, NoteSchemaError } from './errors/index.ts';
 
 export interface ParsedFrontMatter {
   /** Raw string values keyed by front-matter field name. */
@@ -12,7 +12,7 @@ export interface ParsedFrontMatter {
 }
 
 const DELIMITER = '---';
-const LINE_NUMBER_BY_KEY = new Map<string, number>();
+const KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function stripQuotes(value: string, source: string, field: string, line: number): string {
   if (value.length >= 2 && value[0] === value[value.length - 1] && (value[0] === '"' || value[0] === "'")) {
