@@ -86,7 +86,13 @@ export function validateNotesDir(notesDir, options = {}) {
   let indexPath;
   let rootDir;
   try {
-    const notes = loadNotesFromDir(notesDir);
+    const paths = resolvePaths({ ...options, notesDir });
+    indexPath = paths.indexPath;
+    rootDir = paths.rootDir;
+    const notes = loadNotesFromDir(paths.notesDir, {
+      rootDir: options.enforceWorkspace === false ? undefined : paths.rootDir,
+      encoding: options.encoding,
+    });
     entries = notes.map((note) => ({
       file: `${note.id}.md`,
       meta: {
@@ -104,7 +110,7 @@ export function validateNotesDir(notesDir, options = {}) {
   } catch (error) {
     if (error instanceof NoteError) {
       errors.push(error.format());
-      return { entries: [], errors };
+      return { entries, errors, exitCode: error.exitCode };
     }
     throw error;
   }
