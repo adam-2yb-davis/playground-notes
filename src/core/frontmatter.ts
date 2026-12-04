@@ -101,9 +101,10 @@ export function parseFrontMatter(content: string, source = '<content>'): ParsedF
       throw new FrontMatterError('MALFORMED_FRONT_MATTER_LINE', `Invalid front-matter key "${key}"`, {
         source,
         line: lineNo,
+        hint: 'Keys must start with a letter or underscore and contain only letters, digits, or underscores',
       });
     }
-    if (LINE_NUMBER_BY_KEY.has(key)) {
+    if (lineNumberByKey.has(key)) {
       throw new FrontMatterError('DUPLICATE_FRONT_MATTER_KEY', `Duplicate front-matter key "${key}"`, {
         source,
         field: key,
