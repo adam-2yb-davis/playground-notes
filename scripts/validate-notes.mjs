@@ -80,9 +80,11 @@ export function validateNoteFile(stem, content) {
 }
 
 /** Validate files in `notesDir` plus index coverage and duplicate ids. */
-export function validateNotesDir(notesDir) {
+export function validateNotesDir(notesDir, options = {}) {
   const errors = [];
   let entries;
+  let indexPath;
+  let rootDir;
   try {
     const notes = loadNotesFromDir(notesDir);
     entries = notes.map((note) => ({
