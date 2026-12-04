@@ -93,10 +93,11 @@ export function parseFrontMatter(content: string, source = '<content>'): ParsedF
       throw new FrontMatterError('MALFORMED_FRONT_MATTER_LINE', `Expected "key: value", got: ${raw.trim()}`, {
         source,
         line: lineNo,
+        hint: 'Use "key: value" syntax for each metadata line',
       });
     }
     const key = raw.slice(0, separator).trim();
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+    if (!KEY_PATTERN.test(key)) {
       throw new FrontMatterError('MALFORMED_FRONT_MATTER_LINE', `Invalid front-matter key "${key}"`, {
         source,
         line: lineNo,
