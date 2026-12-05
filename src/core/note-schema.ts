@@ -153,6 +153,13 @@ export function normalizeNote(
   options: NormalizeNoteOptions = {},
 ): Note {
   const source = options.source ?? '<content>';
+  if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) {
+    throw new NoteSchemaError('INVALID_INPUT', 'Note metadata must be a key/value object', {
+      source,
+      field: 'front_matter',
+      hint: 'Provide parsed front-matter fields as an object',
+    });
+  }
   for (const key of Object.keys(meta)) {
     if (!FRONT_MATTER_FIELDS.has(key)) {
       throw new NoteSchemaError('UNKNOWN_FRONT_MATTER_FIELD', `Unsupported front-matter field "${key}"`, {
@@ -160,6 +167,7 @@ export function normalizeNote(
         field: key,
         line: fieldLine(options, key),
         details: { allowedFields: [...FRONT_MATTER_FIELDS] },
+        hint: `Allowed fields: ${[...FRONT_MATTER_FIELDS].join(', ')}`,
       });
     }
   }
