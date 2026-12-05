@@ -73,6 +73,25 @@ export function loadNotesFromDir(
   });
 }
 
+/** Validate the notes index by loading all notes and confirming index coverage. */
+export function loadIndexedNotes(options: LoadNotesOptions = {}): LoadedNote[] {
+  const paths = resolvePaths(options);
+  const notes = loadAllNotes(options);
+  const indexPath = readIndexFile(paths.indexPath, paths.rootDir);
+  for (const note of notes) {
+    const expectedLink = `${note.id}.md`;
+    if (!indexPath.includes(expectedLink)) {
+      throw new NoteLoadError('MISSING_INDEX_FILE', `Notes index is missing a link for ${expectedLink}`, {
+        source: paths.indexPath,
+        field: 'index',
+        details: { filePath: note.filePath, expectedLink },
+        hint: `Add a link to ${expectedLink} in the notes index`,
+      });
+    }
+  }
+  return notes;
+}
+
 const CATEGORY_HINTS: Record<NoteCategory, RegExp> = {
   activity: /\b(update|activity|progress|log)\b/i,
   collaboration: /@[a-z0-9_-]+/i,
@@ -110,7 +129,13 @@ const LEGACY_SKIP = /^-\s+(?:New notes\b|Baseline audit\b|Change history\b|Pleas
  * `INVALID_LEGACY_ENTRY` error.
  */
 export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
-  const lines = content.split(/\r?\n/);
+  if (typeof content !== 'string') {
+    throw new NoteSchemaError('INVALID_INPUT', 'Legacy note content must be a string', {
+      source,
+      hint: 'Read NOTES.md as UTF-8 text before parsing',
+    });
+  }
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/);
   const notes: Note[] = [];
   const seen = new Set<string>();
 
