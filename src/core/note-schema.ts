@@ -216,6 +216,7 @@ export function normalizeNote(
     throw new NoteSchemaError('MISSING_REQUIRED_FIELD', 'Required field "created_at" (or legacy "recorded_at") is missing', {
       source,
       field: 'created_at',
+      hint: 'Add "created_at: YYYY-MM-DDTHH:MM:SS" to the front matter',
     });
   }
   const created_at = checkIsoTimestamp(createdAtRaw, meta.created_at ? 'created_at' : 'recorded_at', options);
@@ -227,6 +228,16 @@ export function normalizeNote(
   let migrated_on: string | undefined;
   if (meta.migrated_on !== undefined) {
     migrated_on = checkIsoDate(meta.migrated_on.trim(), 'migrated_on', options);
+  }
+
+  const trimmedBody = typeof body === 'string' ? body.trim() : '';
+  if (!trimmedBody) {
+    throw new NoteSchemaError('EMPTY_NOTE_BODY', 'Note body is empty', {
+      source,
+      field: 'body',
+      line: options.fieldLines?.body,
+      hint: 'Add non-whitespace Markdown content after the closing "---" delimiter',
+    });
   }
 
   const note: Note = {
