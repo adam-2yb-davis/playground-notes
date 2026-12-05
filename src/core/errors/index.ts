@@ -137,11 +137,12 @@ export class NoteError extends Error {
     if (this.source !== undefined) result.source = this.source;
     if (this.field !== undefined) result.field = this.field;
     if (this.line !== undefined) result.line = this.line;
+    if (this.hint !== undefined) result.hint = this.hint;
     if (this.details !== undefined) result.details = this.details;
     return result;
   }
 
-  /** One-line diagnostic including location and field context. */
+  /** One-line diagnostic including location, field context, and actionable hint. */
   format(): string {
     const prefix = this.location ? `${this.location}: ` : '';
     const field = this.field ? `[${this.field}] ` : '';
