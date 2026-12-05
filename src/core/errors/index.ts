@@ -146,7 +146,8 @@ export class NoteError extends Error {
   format(): string {
     const prefix = this.location ? `${this.location}: ` : '';
     const field = this.field ? `[${this.field}] ` : '';
-    return `${prefix}${this.code}: ${field}${this.message}`;
+    const hint = this.hint ? ` (hint: ${this.hint})` : '';
+    return `${prefix}${this.code}: ${field}${this.message}${hint}`;
   }
 }
 
