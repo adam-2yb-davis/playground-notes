@@ -179,6 +179,7 @@ export function normalizeNote(
       field: 'id',
       line: fieldLine(options, 'id'),
       details: { value: id },
+      hint: 'Use lowercase letters, digits, and single hyphens (for example "activity-update-001")',
     });
   }
   if (options.expectedId && id !== options.expectedId) {
@@ -187,6 +188,7 @@ export function normalizeNote(
       field: 'id',
       line: fieldLine(options, 'id'),
       details: { expected: options.expectedId, actual: id },
+      hint: `Set "id: ${options.expectedId}" or rename the file to ${id}.md`,
     });
   }
 
