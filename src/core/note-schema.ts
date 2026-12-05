@@ -63,6 +63,7 @@ function requireText(
       source: options.source,
       field,
       line: fieldLine(options, field),
+      hint: `Add a non-empty "${field}" field to the front matter`,
     });
   }
   return value;
@@ -75,6 +76,7 @@ function checkIsoTimestamp(value: string, field: string, options: NormalizeNoteO
       field,
       line: fieldLine(options, field),
       details: { value },
+      hint: 'Use YYYY-MM-DDTHH:MM:SS (optionally with fractional seconds and timezone)',
     });
   }
   return value;
