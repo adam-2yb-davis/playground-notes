@@ -153,7 +153,12 @@ export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
       throw new NoteSchemaError(
         'INVALID_LEGACY_ENTRY',
         'Legacy note entry must end with an ISO-8601 timestamp in parentheses',
-        { source, line: i + 1, details: { text: trimmed } },
+        {
+          source,
+          line: i + 1,
+          details: { text: trimmed },
+          hint: 'Format as "- <text> (YYYY-MM-DDTHH:MM:SS)" or remove the obsolete bullet',
+        },
       );
     }
     const [, text, created_at] = match;
@@ -183,8 +188,11 @@ export function parseLegacyNotes(content: string, source = 'NOTES.md'): Note[] {
 }
 
 /** Load legacy entries from `NOTES.md`. */
-export function loadLegacyNotes(legacyPath: string): LoadedNote[] {
-  const content = readTextFile(legacyPath);
+export function loadLegacyNotes(
+  legacyPath: string,
+  options: { rootDir?: string; encoding?: string } = {},
+): LoadedNote[] {
+  const content = readTextFile(legacyPath, { rootDir: options.rootDir, encoding: options.encoding });
   return parseLegacyNotes(content, legacyPath).map((note) => ({
     ...note,
     filePath: legacyPath,
