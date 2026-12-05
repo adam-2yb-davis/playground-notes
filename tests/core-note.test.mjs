@@ -15,6 +15,10 @@ import {
   parseListValue,
   normalizeNote,
   isNote,
+  EXIT_CODES,
+  ERROR_EXIT_CODES,
+  exitCodeForCode,
+  exitCodeForError,
   loadNote,
   loadNotesFromDir,
   loadLegacyNotes,
@@ -280,4 +284,29 @@ test('loadAllNotes raises structured errors for missing paths', () => {
     assertCode(() => loadNote(resolve(root, 'missing.md')), NoteLoadError, 'NOTE_NOT_FOUND');
     assertCode(() => loadLegacyNotes(resolve(root, 'NOTES.md')), NoteLoadError, 'NOTE_NOT_FOUND');
   });
+});
+
+test('normalizeNote rejects empty bodies and invalid tags', () => {
+  const parsed = parseFrontMatter(CANONICAL);
+  assertCode(() => normalizeNote(parsed.meta, '   \n\t  '), NoteSchemaError, 'EMPTY_NOTE_BODY', 'body');
+  for (const badTag of ['Bad Tag', 'under_score', 'a--b', '-leading', 'trailing-', '@handle', 'a/b']) {
+    assert.throws(
+      () => normalizeNote({ ...parsed.meta, tags: `[${badTag}]` }, 'Body'),
+      (error) => error instanceof NoteSchemaError && error.code === 'INVALID_TAG' && error.field === 'tags',
+      `expected INVALID_TAG for ${badTag}`,
+    );
+  }
+  assertCode(
+    () => normalizeNote({ ...parsed.meta, collaborators: ['nope'] }, 'Body'),
+    NoteSchemaError,
+    'INVALID_FIELD_VALUE',
+    'collaborators',
+  );
+});
+
+test('parseListValue rejects empty items, stray brackets, and unclosed quotes', () => {
+  assertCode(() => parseListValue('[a, , b]', 'a.md', 'tags'), FrontMatterError, 'MALFORMED_LIST_VALUE', 'tags');
+  assertCode(() => parseListValue('[a, b', 'a.md', 'tags'), FrontMatterError, 'MALFORMED_LIST_VALUE', 'tags');
+  assertCode(() => parseListValue('["unclosed]', 'a.md', 'tags'), FrontMatterError, 'MALFORMED_LIST_VALUE', 'tags');
+  assertCode(() => parseListValue('a, b]', 'a.md', 'tags'), FrontMatterError, 'MALFORMED_LIST_VALUE', 'tags');
 });
