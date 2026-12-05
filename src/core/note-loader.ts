@@ -202,10 +202,15 @@ export function loadLegacyNotes(
 
 /** Load notes from both `docs/notes/` and legacy `NOTES.md`, rejecting duplicate ids. */
 export function loadAllNotes(options: LoadNotesOptions = {}): LoadedNote[] {
-  const { notesDir, legacyPath } = resolvePaths(options);
-  const notes = loadNotesFromDir(notesDir);
+  const { rootDir, notesDir, legacyPath } = resolvePaths(options);
+  const enforceWorkspace = options.enforceWorkspace !== false;
+  const readOptions = {
+    rootDir: enforceWorkspace ? rootDir : undefined,
+    encoding: options.encoding,
+  };
+  const notes = loadNotesFromDir(notesDir, readOptions);
   if (options.includeLegacy !== false) {
-    notes.push(...loadLegacyNotes(legacyPath));
+    notes.push(...loadLegacyNotes(legacyPath, readOptions));
   }
   const seen = new Map<string, string>();
   for (const note of notes) {
