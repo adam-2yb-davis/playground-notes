@@ -203,14 +203,13 @@ export function normalizeNote(
         field: 'category',
         line: fieldLine(options, 'category'),
         details: { value, allowed: NOTE_CATEGORIES },
+        hint: `Choose one of: ${NOTE_CATEGORIES.join(', ')}`,
       });
     }
     category = value as NoteCategory;
   }
 
-  const collaborators = meta.collaborators === undefined
-    ? []
-    : parseListValue(meta.collaborators, source, 'collaborators', fieldLine(options, 'collaborators'));
+  const collaborators = validateCollaborators(meta.collaborators, options);
 
   const createdAtRaw = meta.created_at?.trim() || meta.recorded_at?.trim();
   if (!createdAtRaw) {
