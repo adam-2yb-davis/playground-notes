@@ -55,15 +55,20 @@ function parseNoteFile(
 }
 
 /** Load and validate a single Markdown note file. */
-export function loadNote(filePath: string): LoadedNote {
-  const { note } = parseNoteFile(filePath, noteStemFromPath(filePath));
+export function loadNote(filePath: string, options: { rootDir?: string; encoding?: string } = {}): LoadedNote {
+  assertValidPath(filePath, 'filePath');
+  if (options.rootDir) assertInsideWorkspace(options.rootDir, filePath, 'note file');
+  const { note } = parseNoteFile(filePath, noteStemFromPath(filePath), options);
   return { ...note, filePath, origin: 'docs' };
 }
 
 /** Load all `*.md` notes from `docs/notes/` (excluding `README.md`). */
-export function loadNotesFromDir(notesDir: string): LoadedNote[] {
-  return discoverNoteFiles(notesDir).map(({ filePath, stem, origin }) => {
-    const { note } = parseNoteFile(filePath, stem);
+export function loadNotesFromDir(
+  notesDir: string,
+  options: { rootDir?: string; encoding?: string } = {},
+): LoadedNote[] {
+  return discoverNoteFiles(notesDir, options.rootDir).map(({ filePath, stem, origin }) => {
+    const { note } = parseNoteFile(filePath, stem, options);
     return { ...note, filePath, origin };
   });
 }
