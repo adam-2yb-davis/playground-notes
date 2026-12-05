@@ -220,6 +220,7 @@ export function loadAllNotes(options: LoadNotesOptions = {}): LoadedNote[] {
         source: note.filePath,
         field: 'id',
         details: { firstFile: previous, duplicateFile: note.filePath },
+        hint: `Give ${note.filePath} a unique id or remove the duplicate`,
       });
     }
     seen.set(note.id, note.filePath);
