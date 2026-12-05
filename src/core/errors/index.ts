@@ -121,11 +121,17 @@ export class NoteError extends Error {
     return parts.join(':');
   }
 
+  /** Stable exit code for CLI and automation consumers. */
+  get exitCode(): ExitCode {
+    return exitCodeForCode(this.code);
+  }
+
   /** Stable, JSON-serializable representation for logs and CLI consumers. */
   toJSON(): Record<string, unknown> {
     const result: Record<string, unknown> = {
       name: this.name,
       code: this.code,
+      exitCode: this.exitCode,
       message: this.message,
     };
     if (this.source !== undefined) result.source = this.source;
