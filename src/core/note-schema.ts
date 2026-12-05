@@ -104,10 +104,41 @@ function validateTags(
   const tags = raw === undefined
     ? []
     : parseListValue(raw, options.source ?? '<content>', 'tags', fieldLine(options, 'tags'));
-  const derived = new Set<string>(tags.map((tag) => tag.toLowerCase()));
+  const normalized: string[] = [];
+  for (const tag of tags) {
+    const candidate = tag.trim().toLowerCase();
+    if (!TAG_PATTERN.test(candidate)) {
+      throw new NoteSchemaError('INVALID_TAG', `Invalid tag "${tag}"; expected lowercase kebab-case`, {
+        source: options.source,
+        field: 'tags',
+        line: fieldLine(options, 'tags'),
+        details: { value: tag, pattern: TAG_PATTERN.source },
+        hint: 'Use lowercase letters, digits, and single hyphens (for example "architecture")',
+      });
+    }
+    normalized.push(candidate);
+  }
+  const derived = new Set<string>(normalized);
   if (category) derived.add(category);
   for (const handle of collaborators) derived.add(handle.replace(/^@/, '').toLowerCase());
   return [...derived].sort();
+}
+
+function validateCollaborators(raw: string | undefined, options: NormalizeNoteOptions): string[] {
+  if (raw === undefined) return [];
+  const handles = parseListValue(raw, options.source ?? '<content>', 'collaborators', fieldLine(options, 'collaborators'));
+  for (const handle of handles) {
+    if (!HANDLE_PATTERN.test(handle)) {
+      throw new NoteSchemaError('INVALID_FIELD_VALUE', `Invalid collaborator handle "${handle}"; expected @handle`, {
+        source: options.source,
+        field: 'collaborators',
+        line: fieldLine(options, 'collaborators'),
+        details: { value: handle },
+        hint: 'Use "none" or @-prefixed handles such as [@ada, @grace]',
+      });
+    }
+  }
+  return handles;
 }
 
 /**
