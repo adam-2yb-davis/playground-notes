@@ -89,12 +89,13 @@ function checkIsoDate(value: string, field: string, options: NormalizeNoteOption
       field,
       line: fieldLine(options, field),
       details: { value },
+      hint: 'Use YYYY-MM-DD',
     });
   }
   return value;
 }
 
-function normalizeTags(
+function validateTags(
   raw: string | undefined,
   category: NoteCategory | undefined,
   collaborators: string[],
