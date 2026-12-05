@@ -99,6 +99,7 @@ export class NoteError extends Error {
   readonly source?: string;
   readonly field?: string;
   readonly line?: number;
+  readonly hint?: string;
   readonly details?: Record<string, unknown>;
 
   constructor(code: NoteErrorCode, message: string, options: NoteErrorOptions = {}) {
@@ -108,6 +109,7 @@ export class NoteError extends Error {
     this.source = options.source;
     this.field = options.field;
     this.line = options.line;
+    this.hint = options.hint;
     this.details = options.details;
   }
 
