@@ -22,7 +22,62 @@ export type NoteErrorCode =
   | 'INVALID_ID'
   | 'ID_MISMATCH'
   | 'DUPLICATE_NOTE_ID'
-  | 'INVALID_LEGACY_ENTRY';
+  | 'INVALID_TAG'
+  | 'EMPTY_NOTE_BODY'
+  | 'INVALID_LEGACY_ENTRY'
+  | 'INVALID_INPUT';
+
+/** Stable process exit codes shared by the CLI and library consumers. */
+export const EXIT_CODES = {
+  SUCCESS: 0,
+  UNEXPECTED_ERROR: 1,
+  INVALID_INPUT: 2,
+  FORMAT_ERROR: 3,
+  CONFLICT_ERROR: 4,
+  IO_ERROR: 5,
+} as const;
+
+export type ExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
+
+/** Deterministic mapping from every structured error code to a process exit code. */
+export const ERROR_EXIT_CODES: Record<NoteErrorCode, ExitCode> = {
+  NOTE_NOT_FOUND: EXIT_CODES.INVALID_INPUT,
+  NOTE_READ_ERROR: EXIT_CODES.IO_ERROR,
+  INVALID_NOTES_DIRECTORY: EXIT_CODES.INVALID_INPUT,
+  INVALID_WORKSPACE_ROOT: EXIT_CODES.INVALID_INPUT,
+  INVALID_PATH: EXIT_CODES.INVALID_INPUT,
+  PATH_ESCAPES_WORKSPACE: EXIT_CODES.INVALID_INPUT,
+  UNSUPPORTED_ENCODING: EXIT_CODES.INVALID_INPUT,
+  MISSING_INDEX_FILE: EXIT_CODES.INVALID_INPUT,
+  INDEX_READ_ERROR: EXIT_CODES.IO_ERROR,
+  MISSING_FRONT_MATTER: EXIT_CODES.FORMAT_ERROR,
+  UNCLOSED_FRONT_MATTER: EXIT_CODES.FORMAT_ERROR,
+  MALFORMED_FRONT_MATTER_LINE: EXIT_CODES.FORMAT_ERROR,
+  DUPLICATE_FRONT_MATTER_KEY: EXIT_CODES.CONFLICT_ERROR,
+  MALFORMED_LIST_VALUE: EXIT_CODES.FORMAT_ERROR,
+  UNKNOWN_FRONT_MATTER_FIELD: EXIT_CODES.FORMAT_ERROR,
+  MISSING_REQUIRED_FIELD: EXIT_CODES.FORMAT_ERROR,
+  INVALID_FIELD_VALUE: EXIT_CODES.FORMAT_ERROR,
+  INVALID_ID: EXIT_CODES.FORMAT_ERROR,
+  ID_MISMATCH: EXIT_CODES.CONFLICT_ERROR,
+  DUPLICATE_NOTE_ID: EXIT_CODES.CONFLICT_ERROR,
+  INVALID_TAG: EXIT_CODES.FORMAT_ERROR,
+  EMPTY_NOTE_BODY: EXIT_CODES.FORMAT_ERROR,
+  INVALID_LEGACY_ENTRY: EXIT_CODES.FORMAT_ERROR,
+  INVALID_INPUT: EXIT_CODES.INVALID_INPUT,
+};
+
+/** Resolve the stable exit code for a code known to this module (defaults to unexpected error). */
+export function exitCodeForCode(code: string): ExitCode {
+  return Object.hasOwn(ERROR_EXIT_CODES, code)
+    ? ERROR_EXIT_CODES[code as NoteErrorCode]
+    : EXIT_CODES.UNEXPECTED_ERROR;
+}
+
+/** Resolve the stable exit code for any thrown value. */
+export function exitCodeForError(error: unknown): ExitCode {
+  return isNoteError(error) ? exitCodeForCode(error.code) : EXIT_CODES.UNEXPECTED_ERROR;
+}
 
 export interface NoteErrorOptions {
   /** File path or logical source (for example `NOTES.md`) associated with the failure. */
@@ -31,6 +86,8 @@ export interface NoteErrorOptions {
   field?: string;
   /** 1-based line number in the source file, when known. */
   line?: number;
+  /** Actionable remediation text shown in diagnostics. */
+  hint?: string;
   /** Additional machine-readable context. */
   details?: Record<string, unknown>;
   cause?: unknown;
