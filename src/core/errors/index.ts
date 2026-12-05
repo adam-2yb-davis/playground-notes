@@ -1,10 +1,16 @@
 /**
- * Structured error codes emitted by the note schema, front-matter parser, and loader.
+ * Structured error codes emitted by the note schema, front-matter parser, loader, and CLI.
  */
 export type NoteErrorCode =
   | 'NOTE_NOT_FOUND'
   | 'NOTE_READ_ERROR'
   | 'INVALID_NOTES_DIRECTORY'
+  | 'INVALID_WORKSPACE_ROOT'
+  | 'INVALID_PATH'
+  | 'PATH_ESCAPES_WORKSPACE'
+  | 'UNSUPPORTED_ENCODING'
+  | 'MISSING_INDEX_FILE'
+  | 'INDEX_READ_ERROR'
   | 'MISSING_FRONT_MATTER'
   | 'UNCLOSED_FRONT_MATTER'
   | 'MALFORMED_FRONT_MATTER_LINE'
