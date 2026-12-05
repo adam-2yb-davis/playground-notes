@@ -243,9 +243,9 @@ export function normalizeNote(
   const note: Note = {
     id,
     title,
-    tags: normalizeTags(meta.tags, category, collaborators, options),
+    tags: validateTags(meta.tags, category, collaborators, options),
     created_at,
-    body: body.trim(),
+    body: trimmedBody,
   };
   if (category) note.category = category;
   if (meta.source?.trim()) note.source = meta.source.trim();
