@@ -30,3 +30,31 @@ export function renderSearchResults(response: SearchResponse, json = false): str
   }
   return `${lines.join('\n')}\n`;
 }
+
+/** Run a search over workspace notes and write the rendered output. */
+export async function runSearchCommand(
+  queryText: string,
+  options: SearchCommandOptions = {},
+): Promise<SearchCommandResult> {
+  const stdout = options.stdout ?? process.stdout;
+  const stderr = options.stderr ?? process.stderr;
+  try {
+    const notes = await loadAllNotes(options);
+    const index: NoteIndex = buildInMemoryIndex(notes);
+    const response = searchNotes(index, {
+      query: queryText,
+      tags: options.tags,
+      sort: options.sort,
+      order: options.order,
+      limit: options.limit,
+      offset: options.offset,
+    });
+    stdout.write(renderSearchResults(response, options.json));
+    return { response, exitCode: 0 };
+  } catch (error) {
+    const message = isNoteError(error) ? error.format() : String(error);
+    stderr.write(`${message}\n`);
+    return { response: emptyResponse(queryText, options), exitCode: isNoteError(error) ? error.exitCode : 1 };
+  }
+}
+
