@@ -155,3 +155,52 @@ function compareResults(a: SearchResult, b: SearchResult, sort: SortField, order
  * semantics. Missing optional metadata never causes a failure; an empty index
  * returns `{ results: [], total: 0 }` for any valid query.
  */
+export function searchNotes(index: NoteIndex, query: SearchQuery = {}): SearchResponse {
+  if (!query || typeof query !== 'object' || Array.isArray(query) ||
+      typeof (query as { matchTerms?: unknown }).matchTerms !== 'function') {
+    throw queryError('INVALID_INDEX_INPUT', 'A valid in-memory note index is required', 'index');
+  }
+  if (query.query !== undefined && typeof query.query !== 'string') {
+    throw queryError('INVALID_QUERY', 'query must be a string', 'query', { value: query.query });
+  }
+  const queryText = query.query ?? '';
+  const terms = tokenizeQuery(queryText);
+  const tags = normalizeTags(query.tags);
+  const { sort, order } = validateSortAndOrder(query);
+  const { limit, offset } = validatePagination(query);
+
+  let candidateIds: string[];
+  try {
+    candidateIds = index.matchTerms(terms);
+  } catch (cause) {
+    throw new NoteQueryError('INVALID_INDEX_INPUT', 'Failed to read from the note index', {
+      source: '<index>',
+      field: 'index',
+      cause,
+      hint: 'Rebuild the index with buildInMemoryIndex',
+    });
+  }
+
+  const results: SearchResult[] = [];
+  for (let rank = 0; rank < candidateIds.length; rank += 1) {
+    const entry = index.get(candidateIds[rank]);
+    if (!entry) continue;
+    if (tags.length > 0 && !tags.every((tag) => entry.tagsLower.includes(tag))) continue;
+    const score = scoreEntry(entry, terms);
+    if (terms.length > 0 && score === 0) continue;
+    results.push({ note: entry.note, score, rank });
+  }
+
+  results.sort((a, b) => compareResults(a, b, sort, order));
+  const total = results.length;
+  return {
+    results: results.slice(offset, offset + limit),
+    total,
+    query: queryText,
+    tags,
+    sort,
+    order,
+    limit,
+    offset,
+  };
+}
