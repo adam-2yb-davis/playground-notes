@@ -74,3 +74,46 @@ function emptyResponse(queryText: string, options: SearchCommandOptions): Search
 }
 
 /** Parse CLI arguments for `search` into a query string and command options. */
+export function parseSearchArgs(args: readonly string[]): { query: string; options: SearchCommandOptions } {
+  const options: SearchCommandOptions = {};
+  const positional: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === '--json') {
+      options.json = true;
+    } else if (arg === '--tags' || arg === '--tag' || arg === '-t') {
+      const value = args[++i];
+      if (value === undefined) throw new Error(`Missing value for ${arg}`);
+      options.tags = value.split(',').filter(Boolean);
+    } else if (arg === '--sort') {
+      const value = args[++i];
+      if (value === undefined) throw new Error('Missing value for --sort');
+      options.sort = value as SearchCommandOptions['sort'];
+    } else if (arg === '--order') {
+      const value = args[++i];
+      if (value === undefined) throw new Error('Missing value for --order');
+      options.order = value as SearchCommandOptions['order'];
+    } else if (arg === '--limit') {
+      const value = args[++i];
+      if (value === undefined) throw new Error('Missing value for --limit');
+      options.limit = Number(value);
+    } else if (arg === '--offset') {
+      const value = args[++i];
+      if (value === undefined) throw new Error('Missing value for --offset');
+      options.offset = Number(value);
+    } else if (arg === '--root-dir' || arg === '--notes-dir' || arg === '--legacy-path') {
+      const value = args[++i];
+      if (value === undefined) throw new Error(`Missing value for ${arg}`);
+      const key = arg === '--root-dir' ? 'rootDir' : arg === '--notes-dir' ? 'notesDir' : 'legacyPath';
+      options[key] = value;
+    } else if (arg.startsWith('-')) {
+      throw new Error(`Unknown option "${arg}"`);
+    } else {
+      positional.push(arg);
+    }
+  }
+  return { query: positional.join(' ').trim(), options };
+}
+
+/** Human-readable usage text for the search CLI. */
+export const SEARCH_USAGE = `Usage: node src/cli/search.ts [query...] [options]
