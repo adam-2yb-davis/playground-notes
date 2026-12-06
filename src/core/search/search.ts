@@ -125,3 +125,33 @@ function scoreEntry(entry: IndexedNoteEntry, terms: string[]): number {
   }
   return score;
 }
+
+function compareResults(a: SearchResult, b: SearchResult, sort: SortField, order: SortOrder): number {
+  let primary = 0;
+  switch (sort) {
+    case 'relevance':
+      primary = a.score - b.score;
+      break;
+    case 'created_at':
+      primary = a.note.created_at.localeCompare(b.note.created_at, 'en');
+      break;
+    case 'title':
+      primary = a.note.title.localeCompare(b.note.title, 'en', { sensitivity: 'base' });
+      break;
+    case 'id':
+      primary = a.note.id.localeCompare(b.note.id, 'en');
+      break;
+  }
+  if (primary !== 0) return order === 'asc' ? primary : -primary;
+  // Deterministic tie-breaker independent of sort direction.
+  return a.rank - b.rank;
+}
+
+/**
+ * Search an in-memory note index with case-insensitive full-text matching,
+ * tag filters, sorting, and limit/offset pagination.
+ *
+ * All query terms must be present (AND). Tag filters are applied with AND
+ * semantics. Missing optional metadata never causes a failure; an empty index
+ * returns `{ results: [], total: 0 }` for any valid query.
+ */
