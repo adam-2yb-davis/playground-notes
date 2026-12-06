@@ -38,3 +38,51 @@ export interface SearchResult {
   rank: number;
 }
 
+export interface SearchResponse {
+  results: SearchResult[];
+  /** Total matching notes before pagination. */
+  total: number;
+  /** Effective query string used for matching. */
+  query: string;
+  /** Normalized tag filters (lowercase, deduplicated, sorted). */
+  tags: string[];
+  sort: SortField;
+  order: SortOrder;
+  limit: number;
+  offset: number;
+}
+
+const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function queryError(code: NoteErrorCode, message: string, field: string, details?: Record<string, unknown>): NoteQueryError {
+  return new NoteQueryError(code, message, {
+    source: '<query>',
+    field,
+    details,
+    hint: `Check the "${field}" option`,
+  });
+}
+
+function normalizeTags(input: SearchQuery['tags']): string[] {
+  if (input === undefined) return [];
+  const rawList: unknown[] = typeof input === 'string'
+    ? [input]
+    : Array.isArray(input)
+      ? [...input]
+      : [input];
+  const normalized = new Set<string>();
+  for (const item of rawList) {
+    if (typeof item !== 'string') {
+      throw queryError('INVALID_TAG_FILTER', 'Tag filter must be a string or array of strings', 'tags', { value: item });
+    }
+    const candidate = item.trim().toLocaleLowerCase('en-US');
+    if (!TAG_PATTERN.test(candidate)) {
+      throw queryError('INVALID_TAG_FILTER', `Invalid tag filter "${item}"; expected lowercase kebab-case`, 'tags', {
+        value: item,
+        pattern: TAG_PATTERN.source,
+      });
+    }
+    normalized.add(candidate);
+  }
+  return [...normalized].sort();
+}
