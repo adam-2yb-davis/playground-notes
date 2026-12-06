@@ -24,3 +24,12 @@ export function countTokens(text: string): number {
   const matches = text.toLocaleLowerCase('en-US').match(WORD_SEGMENT);
   return matches ? matches.length : 0;
 }
+
+/**
+ * Split a body into deterministic search chunks.
+ *
+ * Very large bodies are chunked by line boundaries into blocks of at most
+ * `maxChunkChars` characters (default 4096). Line breaks are inserted between
+ * joined lines so words at line boundaries never merge. Overlong single lines
+ * are cut on word boundaries where possible.
+ */
