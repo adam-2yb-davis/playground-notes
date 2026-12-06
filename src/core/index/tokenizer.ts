@@ -33,3 +33,37 @@ export function countTokens(text: string): number {
  * joined lines so words at line boundaries never merge. Overlong single lines
  * are cut on word boundaries where possible.
  */
+export function chunkBody(body: string, maxChunkChars = 4096): string[] {
+  if (typeof body !== 'string' || !body) return [];
+  if (!Number.isSafeInteger(maxChunkChars) || maxChunkChars < 1) {
+    throw new RangeError('maxChunkChars must be a positive safe integer');
+  }
+  const lines = body.split(/\r?\n/);
+  const chunks: string[] = [];
+  let current = '';
+
+  const pushLine = (line: string): void => {
+    let remaining = line;
+    while (remaining.length > maxChunkChars) {
+      if (current) {
+        chunks.push(current);
+        current = '';
+      }
+      let cut = remaining.lastIndexOf(' ', maxChunkChars);
+      if (cut < Math.floor(maxChunkChars / 2)) cut = maxChunkChars;
+      chunks.push(remaining.slice(0, cut));
+      remaining = remaining.slice(cut).replace(/^ +/, '');
+    }
+    const addition = current ? `${current}\n${remaining}` : remaining;
+    if (addition.length > maxChunkChars) {
+      chunks.push(current);
+      current = remaining;
+    } else {
+      current = addition;
+    }
+  };
+
+  for (const line of lines) pushLine(line);
+  if (current) chunks.push(current);
+  return chunks;
+}
