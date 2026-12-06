@@ -86,3 +86,42 @@ function normalizeTags(input: SearchQuery['tags']): string[] {
   }
   return [...normalized].sort();
 }
+
+function validateSortAndOrder(query: SearchQuery): { sort: SortField; order: SortOrder } {
+  const sort = query.sort ?? (query.query?.trim() ? 'relevance' : 'created_at');
+  if (!SORT_FIELDS.includes(sort)) {
+    throw queryError('INVALID_SORT', `Unknown sort field "${String(sort)}"`, 'sort', { allowed: SORT_FIELDS });
+  }
+  const defaultOrder: SortOrder = sort === 'relevance' || sort === 'created_at' ? 'desc' : 'asc';
+  const order = query.order ?? defaultOrder;
+  if (!SORT_ORDERS.includes(order)) {
+    throw queryError('INVALID_ORDER', `Unknown sort order "${String(order)}"`, 'order', { allowed: SORT_ORDERS });
+  }
+  return { sort, order };
+}
+
+function validatePagination(query: SearchQuery): { limit: number; offset: number } {
+  const limit = query.limit ?? DEFAULT_LIMIT;
+  if (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit < 0 || limit > MAX_LIMIT) {
+    throw queryError('INVALID_LIMIT', `limit must be an integer between 0 and ${MAX_LIMIT}`, 'limit', {
+      value: limit,
+      max: MAX_LIMIT,
+    });
+  }
+  const offset = query.offset ?? 0;
+  if (typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0) {
+    throw queryError('INVALID_OFFSET', 'offset must be a non-negative safe integer', 'offset', { value: offset });
+  }
+  return { limit, offset };
+}
+
+function scoreEntry(entry: IndexedNoteEntry, terms: string[]): number {
+  if (terms.length === 0) return 0;
+  let score = 0;
+  for (const term of terms) {
+    const tf = entry.termFreq.get(term) ?? 0;
+    if (tf === 0) return 0;
+    score += 1 + Math.log1p(tf);
+  }
+  return score;
+}
