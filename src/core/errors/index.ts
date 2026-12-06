@@ -174,6 +174,12 @@ export class NoteSchemaError extends NoteError {}
 /** Raised when files or directories cannot be read or notes collide. */
 export class NoteLoadError extends NoteError {}
 
+/** Raised when an in-memory note index receives invalid input. */
+export class NoteIndexError extends NoteError {}
+
+/** Raised when a search query or its options are invalid. */
+export class NoteQueryError extends NoteError {}
+
 /** Type guard for callers handling errors from the loader. */
 export function isNoteError(value: unknown): value is NoteError {
   return value instanceof NoteError;
