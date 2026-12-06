@@ -58,3 +58,19 @@ export async function runSearchCommand(
   }
 }
 
+function emptyResponse(queryText: string, options: SearchCommandOptions): SearchResponse {
+  const sort = options.sort ?? (queryText.trim() ? 'relevance' : 'created_at');
+  const order = options.order ?? (sort === 'relevance' || sort === 'created_at' ? 'desc' : 'asc');
+  return {
+    results: [],
+    total: 0,
+    query: queryText,
+    tags: Array.isArray(options.tags) ? [...options.tags] : options.tags ? [options.tags] : [],
+    sort: SORT_FIELDS.includes(sort) ? sort : 'created_at',
+    order: SORT_ORDERS.includes(order) ? order : 'desc',
+    limit: Math.min(options.limit ?? 20, MAX_LIMIT),
+    offset: options.offset ?? 0,
+  };
+}
+
+/** Parse CLI arguments for `search` into a query string and command options. */
