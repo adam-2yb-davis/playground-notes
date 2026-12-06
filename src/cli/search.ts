@@ -117,3 +117,36 @@ export function parseSearchArgs(args: readonly string[]): { query: string; optio
 
 /** Human-readable usage text for the search CLI. */
 export const SEARCH_USAGE = `Usage: node src/cli/search.ts [query...] [options]
+
+Options:
+  -t, --tags <a,b>      Filter by tags (AND semantics, lowercase kebab-case)
+  --sort <field>        relevance | created_at | title | id
+  --order <asc|desc>    Sort direction
+  --limit <n>           Max results (0-${MAX_LIMIT}, default 20)
+  --offset <n>          Skip first n results (default 0)
+  --json                Print the full search response as JSON
+  --root-dir <dir>      Workspace root (default: cwd)
+  --notes-dir <dir>     Notes directory override
+  --legacy-path <file>  Legacy NOTES.md override
+  -h, --help            Show this help
+`;
+
+/** CLI entrypoint (`node src/cli/search.ts ...`). */
+export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    process.stdout.write(SEARCH_USAGE);
+    return 0;
+  }
+  try {
+    const { query, options } = parseSearchArgs(argv);
+    const { exitCode } = await runSearchCommand(query, options);
+    return exitCode;
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    return 2;
+  }
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replace(/\\/g, '/')}`).href) {
+  process.exitCode = await main();
+}
