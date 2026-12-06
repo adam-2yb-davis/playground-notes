@@ -25,6 +25,13 @@ export type NoteErrorCode =
   | 'INVALID_TAG'
   | 'EMPTY_NOTE_BODY'
   | 'INVALID_LEGACY_ENTRY'
+  | 'INVALID_INDEX_INPUT'
+  | 'INVALID_QUERY'
+  | 'INVALID_TAG_FILTER'
+  | 'INVALID_SORT'
+  | 'INVALID_ORDER'
+  | 'INVALID_LIMIT'
+  | 'INVALID_OFFSET'
   | 'INVALID_INPUT';
 
 /** Stable process exit codes shared by the CLI and library consumers. */
