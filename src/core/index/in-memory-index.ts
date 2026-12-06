@@ -38,3 +38,12 @@ export interface NoteIndex {
   /** Return sorted unique tag tokens present in the index. */
   listTags(): string[];
 }
+
+/**
+ * Build an immutable in-memory index over a collection of notes.
+ *
+ * Duplicate ids raise `INVALID_INDEX_INPUT`. Optional metadata (`category`,
+ * `tags`, `collaborators`, `source`, `recorded_at`, `migrated_on`) is
+ * tolerated when absent; `created_at` is parsed defensively so a non-standard
+ * but schema-accepted timestamp never crashes indexing.
+ */
