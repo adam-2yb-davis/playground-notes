@@ -1,10 +1,10 @@
 import {
   NoteQueryError,
   type NoteErrorCode,
-} from './errors/index.ts';
-import type { NoteIndex, IndexedNoteEntry } from './index/in-memory-index.ts';
-import { tokenizeQuery } from './index/tokenizer.ts';
-import type { Note } from './note-schema.ts';
+} from '../errors/index.ts';
+import type { NoteIndex, IndexedNoteEntry } from '../index/in-memory-index.ts';
+import { tokenizeQuery } from '../index/tokenizer.ts';
+import type { Note } from '../note-schema.ts';
 
 export const SORT_FIELDS = ['relevance', 'created_at', 'title', 'id'] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
