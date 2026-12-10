@@ -1,5 +1,5 @@
-import { NoteIndexError } from './errors/index.ts';
-import type { Note } from './note-schema.ts';
+import { NoteIndexError } from '../errors/index.ts';
+import type { Note } from '../note-schema.ts';
 import { chunkBody, countTokens, tokenize } from './tokenizer.ts';
 
 export interface IndexedNoteEntry {
